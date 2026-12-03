@@ -126,20 +126,20 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     return maxZ === -Infinity ? 0.22 : maxZ;
   };
 
-  const W = 0.215;
-  const clearance = 0.028;
-  const topEdge = (x) => 0.378 - 0.022 * (x / W) ** 2;
+  const W = 0.205;
+  const clearance = 0.018;
+  const topEdge = (x) => 0.350 - 0.020 * (x / W) ** 2;
   const lowEdge = (x) =>
-    0.282 + 0.032 * Math.exp(-((x / 0.034) ** 2)) + 0.026 * (x / W) ** 4;
+    0.268 + 0.028 * Math.exp(-((x / 0.036) ** 2)) + 0.022 * (x / W) ** 4;
 
   let front = -Infinity;
   for (let x = -0.06; x <= 0.06; x += 0.01) {
-    for (let y = 0.3; y <= 0.36; y += 0.01) {
+    for (let y = 0.28; y <= 0.34; y += 0.01) {
       const h = faceHeightAt(x, y);
       if (h > front) front = h;
     }
   }
-  if (!Number.isFinite(front)) front = 0.26;
+  if (!Number.isFinite(front)) front = 0.27;
   front += clearance;
 
   let wrap = Infinity;
@@ -175,37 +175,37 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     });
   };
 
-  // 950 top bar dots
-  for (let i = 0; i < 950; i++) {
+  // 650 top bar dots (sleek low-profile visor rim tucked under bangs)
+  for (let i = 0; i < 650; i++) {
     const x = (Math.random() * 2 - 1) * W;
-    const drop = Math.pow(Math.random(), 2.1) * 0.016;
+    const drop = Math.pow(Math.random(), 2.1) * 0.013;
     const y = topEdge(x) - drop + (Math.random() - 0.5) * 0.002;
     const z = front - wrap * x * x + 0.004 + (Math.random() - 0.5) * 0.002;
     pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 3);
   }
 
-  // 380 lower edge dots
-  for (let i = 0; i < 380; i++) {
+  // 280 lower edge dots
+  for (let i = 0; i < 280; i++) {
     const x = (Math.random() * 2 - 1) * W;
-    const y = lowEdge(x) + (Math.random() - 0.5) * 0.0035;
+    const y = lowEdge(x) + (Math.random() - 0.5) * 0.003;
     const z = front - wrap * x * x + 0.002 + (Math.random() - 0.5) * 0.002;
     pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 3);
   }
 
-  // 70 at each end connecting top & lower edges
+  // 50 at each end connecting top & lower edges
   for (const side of [-1, 1]) {
     const x = side * W;
     const lo = lowEdge(x);
     const hi = topEdge(x);
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 50; i++) {
       const y = lo + Math.random() * (hi - lo);
       const z = front - wrap * x * x + (Math.random() - 0.5) * 0.002;
       pushVisorDot(x + (Math.random() - 0.5) * 0.002, y, z, 2 * wrap * x, 0, 1, 3);
     }
   }
 
-  // 1,500 lens dots (part 4)
-  for (let i = 0; i < 1500; i++) {
+  // 900 sheer lens dots (part 4) so orbital/brow depth remains recognizable behind visor
+  for (let i = 0; i < 900; i++) {
     const x = (Math.random() * 2 - 1) * W;
     const lo = lowEdge(x);
     const hi = topEdge(x);
@@ -218,27 +218,27 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
   for (const side of [-1, 1]) {
     const startX = side * W;
     const startZ = front - wrap * W * W;
-    const startY = topEdge(startX) - 0.008;
+    const startY = topEdge(startX) - 0.006;
     for (let i = 0; i < 70; i++) {
       const t = Math.random();
-      const x = startX + side * 0.03 * t + (Math.random() - 0.5) * 0.002;
+      const x = startX + side * 0.025 * t + (Math.random() - 0.5) * 0.002;
       const y = startY + (Math.random() - 0.5) * 0.004;
-      const z = startZ - 0.15 * t;
+      const z = startZ - 0.16 * t;
       pushVisorDot(x, y, z, side, 0, 0.2, 3);
     }
   }
 
-  // ---------- Part 2: Lakshay's signature front fringe tips & crown lock tips ----------
-  // Skip voxel cap and keep 60% so the tousled fringe catches subtle sage glint + rim light
+  // ---------- Part 2: Lakshay's signature eyebrow-grazing tousled fringe ----------
+  // Skip voxel cap and keep 60% so the layered bangs catch subtle sage glint + rim light
   const fringeDots = [];
   const remainingIndices = [];
   for (let i = 0; i < CANDIDATES_COUNT; i++) {
     const x = candPos[i * 3];
     const y = candPos[i * 3 + 1];
     const z = candPos[i * 3 + 2];
-    const isFringeHighlight = y > 0.37 && y < 0.62 && z > 0.19 && Math.abs(x) < 0.23;
+    const isFringeHighlight = y > 0.315 && y < 0.64 && z > 0.20 && Math.abs(x) < 0.265;
     if (isFringeHighlight) {
-      if (fringeDots.length < 1800 && Math.random() < 0.6) {
+      if (fringeDots.length < 2100 && Math.random() < 0.6) {
         fringeDots.push({
           x,
           y,

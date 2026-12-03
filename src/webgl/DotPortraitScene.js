@@ -88,11 +88,11 @@ const BUST_VERT = `
 
     // 7. Parts modulation
     if (aPart > 1.5 && aPart < 2.5) {
-      b *= 0.9;
+      b *= 0.92;
     } else if (aPart > 2.5) {
-      b *= 0.78;
+      b *= 0.72;
       if (aPart > 3.5) {
-        b *= 0.7;
+        b *= 0.56;
       }
     }
     b *= 0.7 + r2 * 0.5;
