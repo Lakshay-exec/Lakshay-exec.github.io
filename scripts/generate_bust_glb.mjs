@@ -4,29 +4,6 @@ import * as THREE from 'three';
 import { edgeTable, triTable } from 'three/examples/jsm/objects/MarchingCubes.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-const profileData = JSON.parse(
-  fs.readFileSync(path.resolve('scripts/lakshay_profile.json'), 'utf8')
-);
-const SAMPLES = profileData.samples; // sorted descending by y: 0.70 -> -0.15
-
-function sampleProfileAtY(y) {
-  if (y >= SAMPLES[0].y) return SAMPLES[0];
-  const last = SAMPLES[SAMPLES.length - 1];
-  if (y <= last.y) return last;
-  // Samples are spaced by 0.0125 descending from 0.70
-  const idxF = (SAMPLES[0].y - y) / 0.0125;
-  const i0 = Math.max(0, Math.min(SAMPLES.length - 2, Math.floor(idxF)));
-  const t = idxF - i0;
-  const a = SAMPLES[i0];
-  const b = SAMPLES[i0 + 1];
-  return {
-    y,
-    halfW: a.halfW + (b.halfW - a.halfW) * t,
-    zFront: a.zFront + (b.zFront - a.zFront) * t,
-    zBack: a.zBack + (b.zBack - a.zBack) * t,
-  };
-}
-
 // ---------- SDF Helpers ----------
 function smin(a, b, k) {
   const h = Math.max(k - Math.abs(a - b), 0.0) / k;
@@ -101,173 +78,160 @@ function noise3(x, y, z) {
   );
 }
 
-// ---------- Lakshay Photo-Measured Visual Hull + Anatomical SDF ----------
-// Landmarks verified from reference sheet (crown = +0.69, chin = +0.04):
-// - Wide fluffy crown & side puff: y = 0.36..0.69 (halfW up to 0.312, zFront up to 0.358)
-// - Tousled messy fringe hanging to eyebrow level: y = 0.33..0.38
-// - Eyebrows: y ≈ 0.355 | Eyes / sockets: y ≈ 0.315 | Ears: y ≈ 0.24..0.34, halfW ≈ 0.252
-// - Cheekbones: y ≈ 0.26..0.30 | Nose tip: y ≈ 0.235, z ≈ 0.310
-// - Lips: y ≈ 0.16..0.19, z ≈ 0.275 | Mandibular jaw angle: y ≈ 0.13..0.21
-// - Chin pad: y ≈ 0.05..0.09, z ≈ 0.248 | Sharp submental chin-to-neck undercut at y = 0.03
-// - Athletic neck: y = -0.22..0.04 (halfW ≈ 0.155, z center ≈ -0.025)
+// ---------- Lakshay Real-Photo Proportioned Bust SDF ----------
+// Derived directly from Front (38fcf254), Right Profile (aa7efef6), Left Profile (6070de27):
+// - Crown height: y = +0.685, chin bottom: y = +0.042
+// - Broad masculine square jaw: cheek halfW ≈ 0.224, gonial jaw angle halfW ≈ 0.205, chin z ≈ +0.268
+// - Prominent convex / aquiline nose arch: deep nasion (y=0.335, z=0.234), curved bridge -> bold tip (y=0.244, z=0.328)
+// - Forward-projecting tousled diagonal fringe & full occiput hair (zB ≈ -0.33, halfW ≈ 0.285)
+// - Relaxed hoodie collar fold & chest/shoulders matching the uploaded photos
 function bustSDF(x, y, z) {
   const ax = Math.abs(x);
 
-  // 1. Measured Photo Visual Hull for Head & Hair (y in [0.02 .. 0.72])
-  // Fades cleanly out below the jawline so the neck & torso have zero step artifacts.
-  let hullDist = 1.0;
-  if (y > 0.02 && y < 0.72) {
-    const prof = sampleProfileAtY(y);
-    const zBackClean = y < 0.08 ? Math.min(prof.zBack, -0.155) : prof.zBack;
-    const zCenter = 0.5 * (prof.zFront + zBackClean);
-    const rz = Math.max(0.05, 0.5 * (prof.zFront - zBackClean));
-    const rx = Math.max(0.05, prof.halfW);
+  // 1. Cranium & Face Volume (wider jaw & stronger anterior projection matching real profile)
+  const cranium = sdEllipsoid(x, y, z, 0.0, 0.41, -0.04, 0.238, 0.258, 0.295);
+  const upperFace = sdEllipsoid(x, y, z, 0.0, 0.27, 0.085, 0.215, 0.205, 0.195);
+  const lowerFace = sdEllipsoid(x, y, z, 0.0, 0.145, 0.125, 0.182, 0.125, 0.155);
+  let head = smin(cranium, upperFace, 0.065);
+  head = smin(head, lowerFace, 0.055);
 
-    const isFaceZone = smoothstep(0.04, 0.12, y) * (1.0 - smoothstep(0.32, 0.42, y));
-    const ex = x / rx;
-    const ez = (z - zCenter) / rz;
-    const frontFactor = ez > 0 ? 1.0 + isFaceZone * 0.22 * (ex * ex) : 1.0;
-    const radial = Math.sqrt(ex * ex + ez * ez * frontFactor);
-    const radialScale = Math.min(rx, rz);
-    hullDist = (radial - 1.0) * radialScale;
-  }
-
-  // 2. Clean Inner Cranium & Tapered Masculine Face Scaffold
-  const cranium = sdEllipsoid(x, y, z, 0.0, 0.44, -0.015, 0.245, 0.255, 0.275);
-  const faceCore = sdEllipsoid(x, y, z, 0.0, 0.25, 0.075, 0.192, 0.215, 0.192);
-  let head = smin(cranium, faceCore, 0.065);
-
-  // Jawline (V-tapered mandibular contour matching Lakshay's reference sheet)
-  const jawRamus = sdCapsule(ax, y, z, 0.178, 0.245, 0.015, 0.144, 0.128, 0.105, 0.050);
-  const jawBody = sdCapsule(ax, y, z, 0.144, 0.128, 0.105, 0.046, 0.062, 0.205, 0.045);
-  const chinPad = sdEllipsoid(x, y, z, 0.0, 0.072, 0.202, 0.064, 0.046, 0.058);
-  head = smin(head, jawRamus, 0.038);
+  // Strong, Wide, Squared-Off Jawline (Gonion nearly as wide as cheekbones + crisp flat horizontal lower edge!)
+  const jawRamus = sdCapsule(ax, y, z, 0.192, 0.255, 0.005, 0.172, 0.105, 0.055, 0.050);
+  const jawAngle = sdEllipsoid(ax, y, z, 0.165, 0.108, 0.075, 0.048, 0.045, 0.055);
+  const jawBody = sdCapsule(ax, y, z, 0.165, 0.105, 0.075, 0.068, 0.078, 0.222, 0.046);
+  const chinPad = sdEllipsoid(x, y, z, 0.0, 0.082, 0.226, 0.088, 0.046, 0.060);
+  head = smin(head, jawRamus, 0.036);
+  head = smin(head, jawAngle, 0.032);
   head = smin(head, jawBody, 0.035);
   head = smin(head, chinPad, 0.035);
 
-  // Submental Chin-to-Neck Undercut Carve (clean profile transition into throat)
-  const submentalCut = sdEllipsoid(x, y, z, 0.0, -0.025, 0.225, 0.130, 0.052, 0.110);
-  head = smax(head, -submentalCut, 0.040);
+  // Clean horizontal submental jaw underside & throat undercut (matches sharp horizontal jaw contour in profile)
+  const submentalCut = sdEllipsoid(x, y, z, 0.0, 0.002, 0.215, 0.175, 0.045, 0.140);
+  head = smax(head, -submentalCut, 0.024);
 
-  // Zygomatic Cheekbones
-  const cheekbone = sdEllipsoid(ax, y, z, 0.125, 0.265, 0.165, 0.060, 0.050, 0.055);
-  head = smin(head, cheekbone, 0.035);
+  // Broad Cheekbones & Sub-cheek fullness
+  const cheekbone = sdEllipsoid(ax, y, z, 0.138, 0.262, 0.175, 0.065, 0.050, 0.056);
+  head = smin(head, cheekbone, 0.038);
 
-  // Blend head anatomy smoothly with the measured Front+Side visual hull
-  const upperBlend = smoothstep(0.05, 0.16, y) * (1.0 - smoothstep(0.34, 0.42, y));
-  head = head * (1.0 - 0.32 * upperBlend) + hullDist * (0.32 * upperBlend);
-  if (y > 0.36) {
-    head = smin(head, hullDist, 0.045);
-  }
-
-  // Facial Landmarks (Sculpted quietly & authentically onto the front surface)
-  // Eye Socket Recess
-  const eyeSocket = sdEllipsoid(ax, y, z, 0.072, 0.312, 0.240, 0.048, 0.026, 0.036);
+  // 2. Facial Features Matched to Real Front + Profile Photos
+  // Deep Nasion & Eye Socket Recess (profile shows distinct dip between brow & dorsal nose arch!)
+  const nasionIndent = sdEllipsoid(x, y, z, 0.0, 0.335, 0.262, 0.036, 0.024, 0.034);
+  const eyeSocket = sdEllipsoid(ax, y, z, 0.076, 0.318, 0.258, 0.050, 0.026, 0.038);
+  head = smax(head, -nasionIndent, 0.014);
   head = smax(head, -eyeSocket, 0.018);
 
-  // Subtle Closed/Soft Eyelid Mound inside socket (helps wireframe/dot density capture eye planes)
-  const eyeBall = sdEllipsoid(ax, y, z, 0.070, 0.310, 0.222, 0.030, 0.018, 0.024);
-  head = smin(head, eyeBall, 0.012);
+  // Subtle Eye Globe / Eyelids inside sockets
+  const eyeMound = sdEllipsoid(ax, y, z, 0.074, 0.316, 0.238, 0.028, 0.017, 0.022);
+  head = smin(head, eyeMound, 0.012);
 
-  // Strong Straight Masculine Eyebrow Ridge
-  const browRidge = sdCapsule(ax, y, z, 0.018, 0.348, 0.236, 0.118, 0.346, 0.198, 0.019);
+  // Straight Strong Eyebrows
+  const browRidge = sdCapsule(ax, y, z, 0.020, 0.352, 0.246, 0.125, 0.350, 0.210, 0.019);
   head = smin(head, browRidge, 0.018);
 
-  // Stronger, Wider & More Prominent Nose (bridge -> fuller rounded tip -> wider nostrils)
-  const noseBridge = sdCapsule(x, y, z, 0.0, 0.344, 0.244, 0.0, 0.236, 0.320, 0.027);
-  const noseTip = sdEllipsoid(x, y, z, 0.0, 0.228, 0.322, 0.036, 0.029, 0.037);
-  const noseAla = sdEllipsoid(ax, y, z, 0.036, 0.220, 0.285, 0.023, 0.018, 0.024);
-  const noseSeptum = sdEllipsoid(x, y, z, 0.0, 0.214, 0.298, 0.016, 0.014, 0.020);
-  head = smin(head, noseBridge, 0.018);
-  head = smin(head, noseTip, 0.016);
-  head = smin(head, noseAla, 0.014);
+  // Prominent Convex / Aquiline Nose Arch + Bold Wide Tip & Flared Nostrils
+  // Upper bridge -> mid dorsal arch hump -> strong protruding tip -> alae
+  const upperBridge = sdCapsule(x, y, z, 0.0, 0.328, 0.236, 0.0, 0.282, 0.296, 0.024);
+  const midDorsalHump = sdEllipsoid(x, y, z, 0.0, 0.280, 0.298, 0.026, 0.028, 0.030);
+  const lowerBridge = sdCapsule(x, y, z, 0.0, 0.282, 0.296, 0.0, 0.244, 0.318, 0.027);
+  const noseTip = sdEllipsoid(x, y, z, 0.0, 0.240, 0.318, 0.035, 0.028, 0.036);
+  const noseAla = sdEllipsoid(ax, y, z, 0.039, 0.232, 0.282, 0.024, 0.018, 0.025);
+  const noseSeptum = sdEllipsoid(x, y, z, 0.0, 0.226, 0.296, 0.017, 0.014, 0.022);
+  head = smin(head, upperBridge, 0.014);
+  head = smin(head, midDorsalHump, 0.014);
+  head = smin(head, lowerBridge, 0.014);
+  head = smin(head, noseTip, 0.014);
+  head = smin(head, noseAla, 0.013);
   head = smin(head, noseSeptum, 0.010);
 
-  // Sculpted Upper & Lower Lips + Mentolabial Dip
-  const upperLip = sdEllipsoid(x, y, z, 0.0, 0.182, 0.262, 0.046, 0.014, 0.022);
-  const lowerLip = sdEllipsoid(x, y, z, 0.0, 0.160, 0.256, 0.042, 0.015, 0.022);
-  const lipPart = sdEllipsoid(x, y, z, 0.0, 0.171, 0.280, 0.046, 0.006, 0.012);
-  const mentoDip = sdEllipsoid(x, y, z, 0.0, 0.125, 0.260, 0.052, 0.015, 0.022);
+  // Fuller Sculptural Lips + Distinct Mentolabial Sulcus (noticeable in aa7efef6 & 38fcf254)
+  const upperLip = sdEllipsoid(x, y, z, 0.0, 0.184, 0.272, 0.049, 0.015, 0.024);
+  const lowerLip = sdEllipsoid(x, y, z, 0.0, 0.160, 0.268, 0.044, 0.016, 0.024);
+  const lipPart = sdEllipsoid(x, y, z, 0.0, 0.172, 0.292, 0.050, 0.006, 0.013);
+  const mentoDip = sdEllipsoid(x, y, z, 0.0, 0.128, 0.276, 0.056, 0.017, 0.026);
   head = smin(head, upperLip, 0.012);
   head = smin(head, lowerLip, 0.012);
   head = smax(head, -lipPart, 0.008);
-  head = smax(head, -mentoDip, 0.012);
+  head = smax(head, -mentoDip, 0.013);
 
-  // Sculpted Ears matching photo ear position (x=0.225, y=0.27, z=-0.01)
-  const ear = sdEllipsoid(ax, y, z, 0.228, 0.275, -0.010, 0.024, 0.068, 0.044);
-  const earHollow = sdEllipsoid(ax, y, z, 0.242, 0.275, -0.002, 0.014, 0.042, 0.024);
+  // Ears positioned slightly back & angled per real side profile
+  const ear = sdEllipsoid(ax, y, z, 0.226, 0.278, -0.025, 0.024, 0.068, 0.044);
+  const earHollow = sdEllipsoid(ax, y, z, 0.240, 0.278, -0.017, 0.014, 0.042, 0.024);
   head = smin(head, ear, 0.016);
   head = smax(head, -earHollow, 0.010);
 
-  // 3. Lakshay's Voluminous Tousled Hair Cap, Forward Fringe & Fluffy Side Puff
-  const hairTop = sdEllipsoid(x, y, z, 0.0, 0.505, 0.025, 0.298, 0.215, 0.305);
-  const hairFringeMass = sdEllipsoid(x, y, z, 0.0, 0.435, 0.165, 0.225, 0.110, 0.155);
-  const hairSides = sdEllipsoid(ax, y, z, 0.212, 0.465, 0.005, 0.095, 0.135, 0.215);
-  const hairBack = sdEllipsoid(x, y, z, 0.0, 0.375, -0.145, 0.242, 0.225, 0.165);
-  const hairNape = sdEllipsoid(x, y, z, 0.0, 0.195, -0.140, 0.162, 0.120, 0.095);
-  let hairVol = smin(hairTop, hairFringeMass, 0.065);
-  hairVol = smin(hairVol, hairSides, 0.065);
-  hairVol = smin(hairVol, hairBack, 0.075);
+  // 3. Hair Cap & Real Tousled Silhouette (compact crown width, full back occiput, diagonal messy sweep!)
+  const hairTop = sdEllipsoid(x, y, z, 0.0, 0.495, -0.025, 0.272, 0.195, 0.298);
+  const hairBack = sdEllipsoid(x, y, z, 0.0, 0.360, -0.175, 0.235, 0.225, 0.175);
+  const hairNape = sdEllipsoid(x, y, z, 0.0, 0.180, -0.155, 0.158, 0.125, 0.098);
+  const hairSideUpper = sdEllipsoid(ax, y, z, 0.212, 0.445, -0.010, 0.072, 0.125, 0.195);
+  // Forward projecting messy fringe mass resting over upper forehead (z up to ~0.34)
+  const hairFringeMass = sdEllipsoid(x + 0.015, y, z, 0.0, 0.445, 0.195, 0.205, 0.095, 0.145);
+
+  let hairVol = smin(hairTop, hairBack, 0.075);
   hairVol = smin(hairVol, hairNape, 0.055);
+  hairVol = smin(hairVol, hairSideUpper, 0.055);
+  hairVol = smin(hairVol, hairFringeMass, 0.060);
 
-  if (y > 0.34) {
-    hairVol = smin(hairVol, hullDist, 0.03);
-  }
-
-  // Carve out face opening cleanly below eyebrow/fringe edge (y ≈ 0.345..0.375)
-  const fringeWave = Math.sin(x * 34.0) * 0.015 + Math.cos(x * 62.0) * 0.009;
+  // Asymmetrical diagonal fringe cutoff matching front photo (sweeping lower on viewer-right / +x side toward center-left brow!)
+  const asymTilt = -x * 0.085;
+  const fringeWave = Math.sin(x * 38.0 + 0.8) * 0.015 + Math.cos(x * 68.0) * 0.008;
   const faceOpening = sdEllipsoid(
     x,
-    y - fringeWave,
+    y - asymTilt - fringeWave,
     z,
     0.0,
-    0.190,
-    0.220,
     0.198,
-    0.165,
-    0.170
+    0.230,
+    0.208,
+    0.168,
+    0.175
   );
   hairVol = smax(hairVol, -faceOpening, 0.024);
 
-  if (hairVol < 0.09 && y > 0.16) {
-    const angle = Math.atan2(z, x);
-    const clumpA = Math.sin(angle * 18.0 + y * 15.0) * 0.013;
-    const clumpB = (noise3(x * 18.0, y * 16.0, z * 18.0) - 0.5) * 0.024;
+  // Tousled hair strands & organic wave ridges
+  if (hairVol < 0.09 && y > 0.14) {
+    const angle = Math.atan2(z + 0.02, x);
+    const clumpA = Math.sin(angle * 18.0 + y * 15.0) * 0.012;
+    const clumpB = (noise3(x * 18.0, y * 16.0, z * 18.0) - 0.5) * 0.022;
     hairVol += clumpA + clumpB;
   }
 
   let bust = smin(head, hairVol, 0.022);
 
-  // 4. Athletic Neck + Sternocleidomastoid Vs + Collarbone / Shoulders
-  const neckCore = sdCapsule(x, y, z, 0.0, 0.11, -0.025, 0.0, -0.25, -0.045, 0.140);
-  const neckMuscle = sdCapsule(ax, y, z, 0.105, 0.12, -0.02, 0.032, -0.20, 0.088, 0.034);
-  const trap = sdCapsule(ax, y, z, 0.095, -0.17, -0.055, 0.39, -0.34, -0.03, 0.125);
+  // 4. Strong Athletic Neck & Trapezius (matches aa7efef6 & 38fcf254!)
+  const neckCore = sdCapsule(x, y, z, 0.0, 0.12, -0.028, 0.0, -0.25, -0.048, 0.144);
+  const neckMuscle = sdCapsule(ax, y, z, 0.105, 0.12, -0.02, 0.032, -0.21, 0.088, 0.035);
+  const trap = sdCapsule(ax, y, z, 0.095, -0.17, -0.055, 0.40, -0.34, -0.03, 0.128);
   let neckAll = smin(neckCore, neckMuscle, 0.032);
   neckAll = smin(neckAll, trap, 0.068);
   bust = smin(bust, neckAll, 0.038);
 
-  // 5. Relaxed Crew-Neck Tee Torso & Shoulders
-  const torsoMain = sdEllipsoid(x, y, z, 0.0, -0.64, -0.010, 0.52, 0.45, 0.275);
-  const upperChest = sdEllipsoid(x, y, z, 0.0, -0.34, -0.010, 0.36, 0.18, 0.215);
-  const shoulder = sdCapsule(ax, y, z, 0.25, -0.35, -0.02, 0.59, -0.55, -0.02, 0.185);
-  const armDrop = sdCapsule(ax, y, z, 0.59, -0.52, -0.02, 0.65, -0.92, -0.02, 0.175);
+  // 5. Relaxed Hoodie Torso, Folded Hood Collar & Broad Shoulders (matches all 3 real photos!)
+  const torsoMain = sdEllipsoid(x, y, z, 0.0, -0.66, -0.010, 0.54, 0.46, 0.285);
+  const upperChest = sdEllipsoid(x, y, z, 0.0, -0.35, -0.010, 0.38, 0.19, 0.225);
+  const shoulder = sdCapsule(ax, y, z, 0.25, -0.35, -0.02, 0.61, -0.56, -0.02, 0.192);
+  const armDrop = sdCapsule(ax, y, z, 0.61, -0.52, -0.02, 0.67, -0.92, -0.02, 0.180);
   let shirt = smin(torsoMain, upperChest, 0.085);
   shirt = smin(shirt, shoulder, 0.105);
   shirt = smin(shirt, armDrop, 0.09);
 
-  if (y < -0.22 && shirt < 0.08) {
-    const fold = (noise3(x * 7.5, y * 5.0, z * 7.5) - 0.5) * 0.014;
+  // Draped Hoodie Collar & Hood Fold behind neck/shoulders (visible clearly in aa7efef6 & 6070de27)
+  const hoodBackFold = sdEllipsoid(x, y, z, 0.0, -0.21, -0.175, 0.285, 0.105, 0.125);
+  const collarTiltY = y + 0.250 + z * 0.38;
+  const hoodieCollar = sdTorus(x, collarTiltY, z - 0.012, 0.202, 0.036);
+  const collarOverlap = sdCapsule(x, y, z, -0.05, -0.255, 0.145, 0.05, -0.295, 0.155, 0.026);
+  shirt = smin(shirt, hoodBackFold, 0.045);
+  shirt = smin(shirt, hoodieCollar, 0.026);
+  shirt = smin(shirt, collarOverlap, 0.018);
+
+  if (y < -0.20 && shirt < 0.08) {
+    const fold = (noise3(x * 7.0, y * 5.0, z * 7.0) - 0.5) * 0.015;
     shirt += fold;
   }
 
-  // Crew-neck collar rim resting smoothly flush on the clavicles & chest
-  const collarTiltY = y + 0.270 + z * 0.34;
-  const collarRing = sdTorus(x, collarTiltY, z - 0.012, 0.178, 0.020);
-  shirt = smin(shirt, collarRing, 0.018);
-
   bust = smin(bust, shirt, 0.042);
 
-  // Clean open cut at bottom
+  // Clean bottom slice
   const bottomCut = -0.88 - y;
   bust = Math.max(bust, bottomCut);
 
@@ -325,13 +289,10 @@ function runMarchingCubes(nx, ny, nz, bounds) {
 
   for (let k = 0; k < nz - 1; k++) {
     const z0 = minZ + k * dz;
-    const z1 = z0 + dz;
     for (let j = 0; j < ny - 1; j++) {
       const y0 = minY + j * dy;
-      const y1 = y0 + dy;
       for (let i = 0; i < nx - 1; i++) {
         const x0 = minX + i * dx;
-        const x1 = x0 + dx;
 
         const idx0 = i + nx * (j + ny * k);
         const v = [
@@ -359,8 +320,8 @@ function runMarchingCubes(nx, ny, nz, bounds) {
         if (edges === 0) continue;
 
         const corners = [
-          [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
-          [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
+          [x0, y0, z0], [x0 + dx, y0, z0], [x0 + dx, y0, z0 + dz], [x0, y0, z0 + dz],
+          [x0, y0 + dy, z0], [x0 + dx, y0 + dy, z0], [x0 + dx, y0 + dy, z0 + dz], [x0, y0 + dy, z0 + dz],
         ];
 
         for (let e = 0; e < 12; e++) {
@@ -401,8 +362,8 @@ function runMarchingCubes(nx, ny, nz, bounds) {
   return geo;
 }
 
-// ---------- Tapered 3D Messy Fringe & Tousled Hair Locks ----------
-function createHairStrandGeometry(points, baseRadius, radialSegs = 6) {
+// ---------- Tapered 3D Hair Strands (Asymmetrical Sweep + Forward Spiky Fringe) ----------
+function createHairStrandGeometry(points, baseRadius, radialSegs = 5) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
   const segs = 12;
   const frames = curve.computeFrenetFrames(segs, false);
@@ -446,54 +407,54 @@ function createHairStrandGeometry(points, baseRadius, radialSegs = 6) {
 
 function buildLakshayHairLocks() {
   const strandGeos = [];
-  let seed = 8741;
+  let seed = 9157;
   const rnd = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
 
-  // 1. 28 Eyebrow-Grazing Messy Fringe Locks matching reference photo's layered bangs!
-  // Center strands dip right between/over eyebrows (y ≈ 0.305..0.345), outer sweep down near temples (y ≈ 0.33..0.37)
+  // 1. 28 Forward-Jutting Diagonal Messy Fringe Locks (matching aa7efef6/38fcf254 forward hair tufts!)
+  // Sweep slightly toward -x (viewer left) with upturned/forward tips peeking ahead of forehead (z up to 0.365)
   for (let i = 0; i < 28; i++) {
     const u = (i / 27) * 2 - 1; // -1..1
-    const startX = u * 0.16 + (rnd() - 0.5) * 0.03;
-    const endX = u * 0.235 + (rnd() - 0.5) * 0.04;
-    const centerDip = Math.abs(u) < 0.25 ? -0.025 : 0.0;
-    const tipY = 0.325 + Math.abs(u) * 0.035 + centerDip + (rnd() - 0.3) * 0.05;
-    const liftZ = 0.255 + (1 - Math.abs(u)) * 0.045 + rnd() * 0.02;
+    const startX = u * 0.16 + 0.025 + (rnd() - 0.5) * 0.03;
+    const sweepBias = -0.045;
+    const endX = u * 0.215 + sweepBias + (rnd() - 0.5) * 0.04;
+    const centerTipDrop = -0.028 * (1 - Math.abs(u));
+    const tipY = 0.358 + centerTipDrop + u * 0.022 + (rnd() - 0.4) * 0.055;
+    const liftZ = 0.285 + (1 - Math.abs(u)) * 0.068 + rnd() * 0.030;
     const pts = [
-      [startX * 0.55, 0.65 + rnd() * 0.02, 0.06 + rnd() * 0.03],
-      [startX * 0.90, 0.55 + rnd() * 0.02, 0.21 + rnd() * 0.025],
-      [endX * 0.90, 0.43 + rnd() * 0.02, liftZ],
-      [endX, tipY, liftZ - 0.035 - Math.abs(u) * 0.055],
+      [startX * 0.55, 0.65 + rnd() * 0.02, 0.04 + rnd() * 0.04],
+      [startX * 0.88, 0.54 + rnd() * 0.02, 0.22 + rnd() * 0.03],
+      [endX * 0.90, 0.44 + rnd() * 0.025, liftZ],
+      [endX, tipY, liftZ - 0.015 - Math.abs(u) * 0.055],
     ];
-    strandGeos.push(createHairStrandGeometry(pts, 0.024 + rnd() * 0.011, 5));
+    strandGeos.push(createHairStrandGeometry(pts, 0.022 + rnd() * 0.011, 5));
   }
 
-  // 2. 16 Tousled Volume Crown & Side-Puff Locks (resting cleanly along the crown silhouette)
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + rnd() * 0.22;
-    const r0 = 0.05 + rnd() * 0.07;
-    const r1 = 0.235 + Math.abs(Math.cos(a)) * 0.040 + rnd() * 0.025;
+  // 2. 14 Crown & Back Layered Locks (sleeker crown profile, fuller back occiput)
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + rnd() * 0.22;
+    const r0 = 0.05 + rnd() * 0.06;
+    const r1 = 0.225 + Math.abs(Math.cos(a)) * 0.030 + rnd() * 0.022;
     const pts = [
-      [Math.cos(a) * r0, 0.675 + rnd() * 0.015, Math.sin(a) * r0],
-      [Math.cos(a) * (r0 + r1) * 0.55, 0.640 + rnd() * 0.02, Math.sin(a) * (r0 + r1) * 0.52],
-      [Math.cos(a + 0.14) * r1, 0.47 + rnd() * 0.04, Math.sin(a + 0.14) * r1 * 0.85],
+      [Math.cos(a) * r0, 0.665 + rnd() * 0.015, Math.sin(a) * r0 - 0.02],
+      [Math.cos(a) * (r0 + r1) * 0.55, 0.630 + rnd() * 0.02, Math.sin(a) * (r0 + r1) * 0.52 - 0.02],
+      [Math.cos(a + 0.12) * r1, 0.46 + rnd() * 0.04, Math.sin(a + 0.12) * r1 * 0.88 - 0.02],
     ];
-    strandGeos.push(createHairStrandGeometry(pts, 0.028 + rnd() * 0.012, 5));
+    strandGeos.push(createHairStrandGeometry(pts, 0.025 + rnd() * 0.010, 5));
   }
 
-  // 3. 12 Side/Temple Wisps & Sideburns blending into cheekbones & above ears
+  // 3. 10 Temple / Sideburn Locks framing ears cleanly
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const zOff = 0.12 - i * 0.048;
-      const flare = 0.265 + (i < 3 ? 0.025 : 0.0);
+    for (let i = 0; i < 5; i++) {
+      const zOff = 0.09 - i * 0.045;
       const pts = [
-        [side * (0.21 + rnd() * 0.02), 0.53, zOff],
-        [side * (flare + rnd() * 0.02), 0.42, zOff + 0.01],
-        [side * (0.235 + rnd() * 0.015), 0.28 + i * 0.012, zOff - 0.015],
+        [side * (0.20 + rnd() * 0.02), 0.50, zOff],
+        [side * (0.24 + rnd() * 0.015), 0.40, zOff + 0.005],
+        [side * (0.228 + rnd() * 0.012), 0.28 + i * 0.012, zOff - 0.01],
       ];
-      strandGeos.push(createHairStrandGeometry(pts, 0.020 + rnd() * 0.008, 5));
+      strandGeos.push(createHairStrandGeometry(pts, 0.018 + rnd() * 0.007, 5));
     }
   }
 
@@ -531,7 +492,7 @@ function writeBinaryGLB(geometry, outPath) {
   Buffer.from(normArr.buffer).copy(binBuffer, posByteLen);
 
   const gltfJson = {
-    asset: { version: '2.0', generator: 'lakshay-photo-hull-sculptor' },
+    asset: { version: '2.0', generator: 'lakshay-real-photo-sculptor' },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ mesh: 0, name: 'LakshayBust' }],
@@ -597,8 +558,8 @@ function writeBinaryGLB(geometry, outPath) {
   return { vertexCount, triangles: vertexCount / 3, bytes: glb.byteLength, min, max };
 }
 
-console.log('Sculpting photo-matched Lakshay bust via Marching Cubes SDF...');
-const baseBust = runMarchingCubes(66, 78, 54, [-0.78, 0.78, -0.90, 0.78, -0.36, 0.42]);
+console.log('Sculpting real-photo-matched Lakshay bust via Marching Cubes SDF...');
+const baseBust = runMarchingCubes(66, 78, 56, [-0.78, 0.78, -0.90, 0.76, -0.38, 0.42]);
 const hairLocks = buildLakshayHairLocks();
 const merged = mergeGeometries([baseBust, ...hairLocks], false);
 
