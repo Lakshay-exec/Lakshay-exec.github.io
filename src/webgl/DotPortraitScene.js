@@ -230,7 +230,7 @@ const DUST_FRAG = `
   }
 `;
 
-export function createDotPortraitScene(container, dotResult, { onReadyPhase, reducedMotion }) {
+export function createDotPortraitScene(container, dotResult, { onReadyPhase, reducedMotion, isPausedRef }) {
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
     powerPreference: 'high-performance',
@@ -415,6 +415,11 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
   }
 
   const animate = (nowMs) => {
+    if (isPausedRef?.current) {
+      lastMs = nowMs;
+      rafId = requestAnimationFrame(animate);
+      return;
+    }
     const dt = Math.min(0.05, (nowMs - lastMs) * 0.001);
     lastMs = nowMs;
     const t = (nowMs - startMs) * 0.001;
