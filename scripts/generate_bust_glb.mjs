@@ -139,15 +139,20 @@ function bustSDF(x, y, z) {
   head = smax(head, -lipPart, 0.008);
   head = smax(head, -mentoDip, 0.012);
 
-  // Ears
-  const ear = sdEllipsoid(ax, y, z, 0.202, 0.276, -0.022, 0.022, 0.064, 0.040);
-  const earHollow = sdEllipsoid(ax, y, z, 0.215, 0.276, -0.014, 0.013, 0.038, 0.022);
-  head = smin(head, ear, 0.016);
-  head = smax(head, -earHollow, 0.010);
+  // Anatomically Visible Sculpted Ears (flared helix, concha hollow & rounded earlobe)
+  const earBackFlare = ax - Math.max(0.0, (-z - 0.005) * 0.26);
+  const earPlate = sdEllipsoid(earBackFlare, y, z, 0.218, 0.272, -0.028, 0.024, 0.068, 0.044);
+  const earHelixRim = sdCapsule(earBackFlare, y, z, 0.222, 0.328, -0.015, 0.232, 0.268, -0.052, 0.014);
+  const earLobe = sdEllipsoid(earBackFlare, y, z, 0.216, 0.214, -0.014, 0.017, 0.022, 0.019);
+  const earHollow = sdEllipsoid(earBackFlare, y, z, 0.238, 0.270, -0.020, 0.018, 0.040, 0.022);
+  let earAll = smin(earPlate, earHelixRim, 0.012);
+  earAll = smin(earAll, earLobe, 0.012);
+  earAll = smax(earAll, -earHollow, 0.009);
+  head = smin(head, earAll, 0.015);
 
   // 3. Textured Tousled Crown & Forward Fringe
   const hairTop = sdEllipsoid(x, y, z, 0.0, 0.505, -0.015, 0.272, 0.202, 0.292);
-  const hairSidePuff = sdEllipsoid(ax, y, z, 0.200, 0.455, -0.005, 0.076, 0.122, 0.192);
+  const hairSidePuff = sdEllipsoid(ax, y, z, 0.200, 0.465, -0.005, 0.074, 0.112, 0.190);
   const hairBack = sdEllipsoid(x, y, z, 0.0, 0.365, -0.165, 0.222, 0.215, 0.162);
   const hairNape = sdEllipsoid(x, y, z, 0.0, 0.185, -0.145, 0.142, 0.112, 0.088);
   const hairFringeMass = sdEllipsoid(x + 0.012, y, z, 0.0, 0.440, 0.180, 0.195, 0.095, 0.142);
@@ -170,7 +175,10 @@ function bustSDF(x, y, z) {
     0.164,
     0.168
   );
+  // Trim hair cleanly around & above ears so both ears stay crisp and unobstructed
+  const earHairTrim = sdEllipsoid(ax, y, z, 0.232, 0.268, -0.025, 0.056, 0.082, 0.064);
   hairVol = smax(hairVol, -faceOpening, 0.024);
+  hairVol = smax(hairVol, -earHairTrim, 0.022);
 
   if (hairVol < 0.09 && y > 0.14) {
     const angle = Math.atan2(z + 0.02, x);
@@ -181,14 +189,14 @@ function bustSDF(x, y, z) {
 
   let bust = smin(head, hairVol, 0.022);
 
-  // 4. Slender Human Neck set cleanly BEHIND the Chin & Jaw (r = 0.106, centered z = -0.048)
-  const neckCore = sdCapsule(x, y, z, 0.0, 0.10, -0.048, 0.0, -0.25, -0.055, 0.106);
-  const neckMuscle = sdCapsule(ax, y, z, 0.082, 0.11, -0.040, 0.028, -0.22, 0.065, 0.024);
-  const trap = sdCapsule(ax, y, z, 0.080, -0.18, -0.055, 0.37, -0.34, -0.03, 0.112);
-  let neckAll = smin(neckCore, neckMuscle, 0.025);
+  // 4. Natural Athletic Wider Neck set cleanly BEHIND the Chin & Jaw (r = 0.125, centered z = -0.046)
+  const neckCore = sdCapsule(x, y, z, 0.0, 0.10, -0.046, 0.0, -0.25, -0.052, 0.125);
+  const neckMuscle = sdCapsule(ax, y, z, 0.096, 0.11, -0.036, 0.032, -0.22, 0.075, 0.028);
+  const trap = sdCapsule(ax, y, z, 0.092, -0.18, -0.052, 0.38, -0.34, -0.03, 0.120);
+  let neckAll = smin(neckCore, neckMuscle, 0.026);
   neckAll = smin(neckAll, trap, 0.065);
   // Crisp neck-to-head join so the jaw ridge above stays sharp!
-  bust = smin(bust, neckAll, 0.020);
+  bust = smin(bust, neckAll, 0.022);
 
   // 5. Relaxed Crew-Neck Tee Shoulders & Upper Chest
   const torsoMain = sdEllipsoid(x, y, z, 0.0, -0.66, -0.015, 0.50, 0.45, 0.265);
@@ -205,7 +213,7 @@ function bustSDF(x, y, z) {
   }
 
   const collarTiltY = y + 0.265 + z * 0.34;
-  const collarRing = sdTorus(x, collarTiltY, z - 0.015, 0.168, 0.020);
+  const collarRing = sdTorus(x, collarTiltY, z - 0.015, 0.184, 0.021);
   shirt = smin(shirt, collarRing, 0.016);
 
   bust = smin(bust, shirt, 0.042);
@@ -421,14 +429,15 @@ function buildLakshayHairLocks() {
   }
 
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const zOff = 0.085 - i * 0.045;
+    // Forward sideburns framing cheeks cleanly in front of the ears
+    for (let i = 0; i < 4; i++) {
+      const zOff = 0.095 - i * 0.020;
       const pts = [
-        [side * (0.195 + rnd() * 0.02), 0.50, zOff],
-        [side * (0.232 + rnd() * 0.015), 0.40, zOff + 0.005],
-        [side * (0.210 + rnd() * 0.012), 0.28 + i * 0.012, zOff - 0.01],
+        [side * (0.195 + rnd() * 0.015), 0.48, zOff],
+        [side * (0.215 + rnd() * 0.012), 0.39, zOff + 0.005],
+        [side * (0.198 + rnd() * 0.010), 0.29 + i * 0.010, zOff - 0.008],
       ];
-      strandGeos.push(createHairStrandGeometry(pts, 0.018 + rnd() * 0.007, 5));
+      strandGeos.push(createHairStrandGeometry(pts, 0.016 + rnd() * 0.006, 5));
     }
   }
 
