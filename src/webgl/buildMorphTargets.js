@@ -224,105 +224,253 @@ function sampleDisciplineMatrix(count, rnd) {
   return pts;
 }
 
-function sampleNeuralOrb(count, rnd) {
-  // Concentric AI agent sphere + tilted signal halos + lattice filaments
+function sampleThreadsAtSymbol(count, rnd) {
+  // Iconic 3D Threads "@" symbol sculpture (extruded canvas glyph + volumetric parametric fallback + tilt)
   const pts = [];
+  const yaw = -0.26;
+  const pitch = 0.12;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+  const rotate3D = (px, py, pz, nx, ny, nz) => {
+    const x1 = px * cy + pz * sy;
+    const z1 = -px * sy + pz * cy;
+    const y2 = py * cp - z1 * sp;
+    const z2 = py * sp + z1 * cp;
+    const nx1 = nx * cy + nz * sy;
+    const nz1 = -nx * sy + nz * cy;
+    const ny2 = ny * cp - nz1 * sp;
+    const nz2 = ny * sp + nz1 * cp;
+    return [0.38 + x1, -0.18 + y2, z2, nx1, ny2, nz2];
+  };
+
+  let glyphPixels = null;
+  const gw = 260, gh = 260;
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = gw;
+    c.height = gh;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, gw, gh);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 220px "Geist", system-ui, -apple-system, sans-serif';
+    ctx.fillText('@', gw * 0.5, gh * 0.52);
+
+    const data = ctx.getImageData(0, 0, gw, gh).data;
+    glyphPixels = [];
+    for (let y = 1; y < gh - 1; y++) {
+      for (let x = 1; x < gw - 1; x++) {
+        const a = data[(y * gw + x) * 4 + 3];
+        if (a > 80) {
+          // Detect stroke edge vs interior for crisp 3D bevel normals
+          const aL = data[(y * gw + (x - 2)) * 4 + 3];
+          const aR = data[(y * gw + (x + 2)) * 4 + 3];
+          const aU = data[((y - 2) * gw + x) * 4 + 3];
+          const aD = data[((y + 2) * gw + x) * 4 + 3];
+          const isEdge = aL < 80 || aR < 80 || aU < 80 || aD < 80;
+          glyphPixels.push([x, y, isEdge]);
+        }
+      }
+    }
+  }
+
   for (let i = 0; i < count; i++) {
-    const m = rnd();
-    if (m < 0.62) {
-      // Geodesic textured core sphere
-      const u = rnd() * 2 - 1;
-      const theta = rnd() * Math.PI * 2;
-      const s = Math.sqrt(1 - u * u);
-      const nx = s * Math.cos(theta);
-      const ny = u;
-      const nz = s * Math.sin(theta);
-      const ripple = 1 + 0.07 * Math.sin(nx * 12) * Math.cos(ny * 12);
-      const rad = 0.46 * ripple;
+    if (glyphPixels && glyphPixels.length > 0 && rnd() < 0.88) {
+      const [gx, gy, isEdge] = glyphPixels[(rnd() * glyphPixels.length) | 0];
+      const px = ((gx + (rnd() - 0.5) * 0.8) / gw - 0.5) * 1.18;
+      const py = (0.5 - (gy + (rnd() - 0.5) * 0.8) / gh) * 1.18;
+      // Volumetric front/back shell + beveled side wall
+      const frontBack = rnd() < 0.5 ? 1 : -1;
+      const pz = isEdge ? (rnd() * 2 - 1) * 0.13 : frontBack * (0.11 + rnd() * 0.025);
+      const nx = isEdge ? px : 0.08 * px;
+      const ny = isEdge ? py : 0.08 * py;
+      const nz = isEdge ? 0.25 * frontBack : frontBack;
+      const [wx, wy, wz, wnx, wny, wnz] = rotate3D(px, py, pz, nx, ny, nz);
       pts.push({
-        x: 0.38 + nx * rad,
-        y: -0.08 + ny * rad,
-        z: nz * rad,
-        nx,
-        ny,
-        nz,
-        part: 1,
-      });
-    } else if (m < 0.85) {
-      // Tilted equatorial orbit halo
-      const a = rnd() * Math.PI * 2;
-      const rad = 0.72 + (rnd() - 0.5) * 0.04;
-      const x = Math.cos(a) * rad;
-      const y0 = Math.sin(a) * rad * 0.32;
-      const z0 = Math.sin(a) * rad * 0.92;
-      pts.push({
-        x: 0.38 + x * 0.92 - y0 * 0.38,
-        y: -0.08 + x * 0.38 + y0 * 0.92,
-        z: z0,
-        nx: Math.cos(a),
-        ny: 0.3,
-        nz: Math.sin(a),
-        part: 3,
+        x: wx,
+        y: wy,
+        z: wz,
+        nx: wnx,
+        ny: wny,
+        nz: wnz,
+        part: isEdge ? 5 : 1,
       });
     } else {
-      // Second cross halo
-      const a = rnd() * Math.PI * 2;
-      const rad = 0.84 + (rnd() - 0.5) * 0.03;
-      const x = Math.cos(a) * rad * 0.45;
-      const y = Math.sin(a) * rad;
-      const z = Math.cos(a) * rad * 0.85;
+      // Parametric @ spiral + subtle halo (also handles headless Node test verification)
+      const u = rnd();
+      const t = u * Math.PI * 3.15 - 0.2;
+      const rSpiral = 0.19 + 0.34 * Math.pow(u, 0.82);
+      const phi = rnd() * Math.PI * 2;
+      const tube = 0.055;
+      const px = Math.cos(t) * rSpiral + Math.cos(phi) * Math.cos(t) * tube;
+      const py = Math.sin(t) * rSpiral + Math.cos(phi) * Math.sin(t) * tube;
+      const pz = Math.sin(phi) * tube;
+      const [wx, wy, wz, wnx, wny, wnz] = rotate3D(
+        px,
+        py,
+        pz,
+        Math.cos(phi) * Math.cos(t),
+        Math.cos(phi) * Math.sin(t),
+        Math.sin(phi)
+      );
       pts.push({
-        x: 0.38 + x,
-        y: -0.08 + y,
-        z,
-        nx: x / rad,
-        ny: y / rad,
-        nz: z / rad,
-        part: 2,
+        x: wx,
+        y: wy,
+        z: wz,
+        nx: wnx,
+        ny: wny,
+        nz: wnz,
+        part: 3,
       });
     }
   }
   return pts;
 }
 
-function sampleWavePrism(count, rnd) {
-  // Multi-layered flowing wave surface + twin agent satellites
+function sampleInstagramLogo(count, rnd) {
+  // Iconic 3D Instagram Camera Glyph: rounded-square frame + center lens torus + top-right dot
   const pts = [];
+  const yaw = -0.24;
+  const pitch = 0.10;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+  const rotate3D = (px, py, pz, nx, ny, nz) => {
+    const x1 = px * cy + pz * sy;
+    const z1 = -px * sy + pz * cy;
+    const y2 = py * cp - z1 * sp;
+    const z2 = py * sp + z1 * cp;
+    const nx1 = nx * cy + nz * sy;
+    const nz1 = -nx * sy + nz * cy;
+    const ny2 = ny * cp - nz1 * sp;
+    const nz2 = ny * sp + nz1 * cp;
+    return [0.38 + x1, -0.18 + y2, z2, nx1, ny2, nz2];
+  };
+
+  // Rounded-square centerline path (half-extent S = 0.46, corner radius R = 0.14)
+  const S = 0.46;
+  const cR = 0.14;
+  const flatHalf = S - cR; // 0.32
+  const straightLen = flatHalf * 2; // 0.64 per side -> 2.56 total
+  const cornerLen = Math.PI * 0.5 * cR;
+  const perim = 4 * (straightLen + cornerLen);
+
+  function roundedSquarePoint(sNorm) {
+    let d = sNorm * perim;
+    const seg = straightLen + cornerLen;
+    const side = Math.floor(d / seg) % 4;
+    d = d - side * seg;
+    let cx, cy0, outX, outY;
+    if (d <= straightLen) {
+      const u = d - flatHalf;
+      if (side === 0) { cx = u; cy0 = S; outX = 0; outY = 1; }
+      else if (side === 1) { cx = S; cy0 = -u; outX = 1; outY = 0; }
+      else if (side === 2) { cx = -u; cy0 = -S; outX = 0; outY = -1; }
+      else { cx = -S; cy0 = u; outX = -1; outY = 0; }
+    } else {
+      const a = (d - straightLen) / cR;
+      if (side === 0) {
+        const ang = Math.PI * 0.5 - a;
+        outX = Math.cos(ang); outY = Math.sin(ang);
+        cx = flatHalf + cR * outX; cy0 = flatHalf + cR * outY;
+      } else if (side === 1) {
+        const ang = -a;
+        outX = Math.cos(ang); outY = Math.sin(ang);
+        cx = flatHalf + cR * outX; cy0 = -flatHalf + cR * outY;
+      } else if (side === 2) {
+        const ang = -Math.PI * 0.5 - a;
+        outX = Math.cos(ang); outY = Math.sin(ang);
+        cx = -flatHalf + cR * outX; cy0 = -flatHalf + cR * outY;
+      } else {
+        const ang = Math.PI - a;
+        outX = Math.cos(ang); outY = Math.sin(ang);
+        cx = -flatHalf + cR * outX; cy0 = flatHalf + cR * outY;
+      }
+    }
+    return [cx, cy0, outX, outY];
+  }
+
   for (let i = 0; i < count; i++) {
     const m = rnd();
-    if (m < 0.78) {
-      const u = rnd() * 2 - 1;
-      const v = rnd() * 2 - 1;
-      const x0 = u * 0.72;
-      const z0 = v * 0.52;
-      const wave = Math.sin(u * 4.2 + v * 2.1) * 0.18 + Math.cos(v * 3.5) * 0.1;
-      const y0 = wave + (rnd() - 0.5) * 0.015;
+    if (m < 0.56) {
+      // 1. Rounded-square outer camera frame tube
+      const [cx, cy0, outX, outY] = roundedSquarePoint(rnd());
+      const phi = rnd() * Math.PI * 2;
+      const rTube = 0.056;
+      const nx = outX * Math.cos(phi);
+      const ny = outY * Math.cos(phi);
+      const nz = Math.sin(phi);
+      const [wx, wy, wz, wnx, wny, wnz] = rotate3D(
+        cx + nx * rTube,
+        cy0 + ny * rTube,
+        nz * rTube,
+        nx,
+        ny,
+        nz
+      );
       pts.push({
-        x: 0.36 + x0,
-        y: -0.10 + y0 * 0.85 - z0 * 0.35,
-        z: z0 * 0.88 + y0 * 0.3,
-        nx: -0.3 * Math.cos(u * 4.2),
-        ny: 0.9,
-        nz: 0.3,
-        part: Math.abs(wave) > 0.18 ? 3 : 1,
+        x: wx,
+        y: wy,
+        z: wz,
+        nx: wnx,
+        ny: wny,
+        nz: wnz,
+        part: nz > 0.35 ? 3 : 1,
+      });
+    } else if (m < 0.88) {
+      // 2. Center circular lens ring (outer bezel R=0.22 + inner aperture R=0.115)
+      const isOuter = rnd() < 0.72;
+      const R = isOuter ? 0.22 : 0.115;
+      const r = isOuter ? 0.048 : 0.022;
+      const u = rnd() * Math.PI * 2;
+      const v = rnd() * Math.PI * 2;
+      const nx = Math.cos(v) * Math.cos(u);
+      const ny = Math.cos(v) * Math.sin(u);
+      const nz = Math.sin(v);
+      const [wx, wy, wz, wnx, wny, wnz] = rotate3D(
+        (R + r * Math.cos(v)) * Math.cos(u),
+        (R + r * Math.cos(v)) * Math.sin(u),
+        0.025 + nz * r,
+        nx,
+        ny,
+        nz
+      );
+      pts.push({
+        x: wx,
+        y: wy,
+        z: wz,
+        nx: wnx,
+        ny: wny,
+        nz: wnz,
+        part: isOuter ? 5 : 2,
       });
     } else {
-      const side = m < 0.89 ? -1 : 1;
+      // 3. Top-right viewfinder flash dot sphere
       const u = rnd() * 2 - 1;
       const theta = rnd() * Math.PI * 2;
       const s = Math.sqrt(1 - u * u);
       const nx = s * Math.cos(theta);
       const ny = u;
       const nz = s * Math.sin(theta);
-      const r = 0.16;
-      pts.push({
-        x: 0.36 + side * 0.55 + nx * r,
-        y: -0.08 + side * 0.32 + ny * r,
-        z: 0.15 + nz * r,
+      const r = 0.056;
+      const [wx, wy, wz, wnx, wny, wnz] = rotate3D(
+        0.265 + nx * r,
+        0.265 + ny * r,
+        0.03 + nz * r,
         nx,
         ny,
-        nz,
-        part: 2,
+        nz
+      );
+      pts.push({
+        x: wx,
+        y: wy,
+        z: wz,
+        nx: wnx,
+        ny: wny,
+        nz: wnz,
+        part: 5,
       });
     }
   }
@@ -380,9 +528,9 @@ export function buildRepoMorphTarget(repo, repoIndex, totalDots = 132000) {
   } else if (lower.includes('chrono') || lower.includes('matrix')) {
     sculptPts = sampleDisciplineMatrix(sculptDotsCount, rnd);
   } else if (lower.includes('threads') || lower.includes('bot')) {
-    sculptPts = sampleNeuralOrb(sculptDotsCount, rnd);
+    sculptPts = sampleThreadsAtSymbol(sculptDotsCount, rnd);
   } else if (lower.includes('social') || lower.includes('agent')) {
-    sculptPts = sampleWavePrism(sculptDotsCount, rnd);
+    sculptPts = sampleInstagramLogo(sculptDotsCount, rnd);
   } else {
     let hash = 0;
     for (let i = 0; i < repo.name.length; i++) hash = (hash * 31 + repo.name.charCodeAt(i)) | 0;
