@@ -126,40 +126,41 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     return maxZ === -Infinity ? 0.22 : maxZ;
   };
 
-  const W = 0.205;
-  const clearance = 0.018;
-  const topEdge = (x) => 0.350 - 0.020 * (x / W) ** 2;
-  const lowEdge = (x) =>
-    0.268 + 0.028 * Math.exp(-((x / 0.036) ** 2)) + 0.022 * (x / W) ** 4;
+  const W = 0.215;
+  const COLS = 27;
+  const ROWS = 5;
+  const pxSize = (2 * W) / COLS;
+  const yTop = 0.352;
+  const MEME_GRID = [
+    'BBBBBBBBBBBBBBBBBBBBBBBBBBB',
+    '.BBBWWBBBBBB...BBBWWBBBBBB.',
+    '.BBWWBBBBBB.....BBWWBBBBBB.',
+    '..BBBBBBBB.......BBBBBBBB..',
+    '...BBBBBB.........BBBBBB...',
+  ];
 
+  // Sit cleanly forward of the brow & nose bridge with subtle wrap
   let front = -Infinity;
   for (let x = -0.06; x <= 0.06; x += 0.01) {
-    for (let y = 0.28; y <= 0.34; y += 0.01) {
+    for (let y = 0.27; y <= 0.35; y += 0.01) {
       const h = faceHeightAt(x, y);
       if (h > front) front = h;
     }
   }
-  if (!Number.isFinite(front)) front = 0.27;
-  front += clearance;
+  if (!Number.isFinite(front)) front = 0.285;
+  front += 0.022;
+  const wrap = 0.38;
 
-  let wrap = Infinity;
-  for (let x = -W; x <= W; x += 0.01) {
-    if (Math.abs(x) < 0.05) continue;
-    let need = -Infinity;
-    const lo = lowEdge(x);
-    const hi = topEdge(x);
-    for (let y = lo; y <= hi; y += 0.01) {
-      const h = faceHeightAt(x, y);
-      if (h > need) need = h;
-    }
-    if (Number.isFinite(need)) {
-      const wCandidate = (front - need - 0.7 * clearance) / (x * x);
-      if (wCandidate > 0.2 && wCandidate < wrap) {
-        wrap = wCandidate;
-      }
-    }
-  }
-  if (!Number.isFinite(wrap) || wrap <= 0.2) wrap = 2.4;
+  const cellAt = (r, c) => {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return '.';
+    return MEME_GRID[r][c];
+  };
+
+  const isInsideMemeGlasses = (x, y) => {
+    const c = Math.floor((x + W) / pxSize);
+    const r = Math.floor((yTop - y) / pxSize);
+    return cellAt(r, c) !== '.';
+  };
 
   const visorDots = [];
   const pushVisorDot = (x, y, z, nx, ny, nz, part) => {
@@ -175,67 +176,81 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     });
   };
 
-  // 650 top bar dots (sleek low-profile visor rim tucked under bangs)
-  for (let i = 0; i < 650; i++) {
-    const x = (Math.random() * 2 - 1) * W;
-    const drop = Math.pow(Math.random(), 2.1) * 0.013;
-    const y = topEdge(x) - drop + (Math.random() - 0.5) * 0.002;
-    const z = front - wrap * x * x + 0.004 + (Math.random() - 0.5) * 0.002;
-    pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 3);
-  }
+  const zAt = (x) => front - wrap * x * x;
 
-  // 280 lower edge dots
-  for (let i = 0; i < 280; i++) {
-    const x = (Math.random() * 2 - 1) * W;
-    const y = lowEdge(x) + (Math.random() - 0.5) * 0.003;
-    const z = front - wrap * x * x + 0.002 + (Math.random() - 0.5) * 0.002;
-    pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 3);
-  }
+  // Collect edge segments for crisp 8-bit staircase outlines + dark lens cells + white glint cells
+  const darkCells = [];
+  const glintCells = [];
+  const borderEdges = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const ch = cellAt(r, c);
+      if (ch === '.') continue;
+      const x0 = -W + c * pxSize;
+      const x1 = x0 + pxSize;
+      const y1 = yTop - r * pxSize;
+      const y0 = y1 - pxSize;
+      if (ch === 'W') glintCells.push({ x0, x1, y0, y1 });
+      else darkCells.push({ x0, x1, y0, y1 });
 
-  // 50 at each end connecting top & lower edges
-  for (const side of [-1, 1]) {
-    const x = side * W;
-    const lo = lowEdge(x);
-    const hi = topEdge(x);
-    for (let i = 0; i < 50; i++) {
-      const y = lo + Math.random() * (hi - lo);
-      const z = front - wrap * x * x + (Math.random() - 0.5) * 0.002;
-      pushVisorDot(x + (Math.random() - 0.5) * 0.002, y, z, 2 * wrap * x, 0, 1, 3);
+      // Check 4 neighbors to add crisp blocky border segments
+      if (cellAt(r - 1, c) === '.') borderEdges.push([x0, y1, x1, y1]);
+      if (cellAt(r + 1, c) === '.') borderEdges.push([x0, y0, x1, y0]);
+      if (cellAt(r, c - 1) === '.') borderEdges.push([x0, y0, x0, y1]);
+      if (cellAt(r, c + 1) === '.') borderEdges.push([x1, y0, x1, y1]);
     }
   }
 
-  // 900 sheer lens dots (part 4) so orbital/brow depth remains recognizable behind visor
-  for (let i = 0; i < 900; i++) {
-    const x = (Math.random() * 2 - 1) * W;
-    const lo = lowEdge(x);
-    const hi = topEdge(x);
-    const y = lo + Math.random() * (hi - lo);
-    const z = front - wrap * x * x + (Math.random() - 0.5) * 0.0015;
+  // 760 crisp outer pixel frame border dots (part 3)
+  for (let i = 0; i < 760; i++) {
+    const [ax, ay, bx, by] = borderEdges[(Math.random() * borderEdges.length) | 0];
+    const t = Math.random();
+    const x = ax + (bx - ax) * t + (Math.random() - 0.5) * 0.002;
+    const y = ay + (by - ay) * t + (Math.random() - 0.5) * 0.002;
+    const z = zAt(x) + 0.004 + (Math.random() - 0.5) * 0.002;
+    pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 3);
+  }
+
+  // 820 dark smoked pixel lens fill dots (part 4)
+  for (let i = 0; i < 820; i++) {
+    const cell = darkCells[(Math.random() * darkCells.length) | 0];
+    const x = cell.x0 + Math.random() * (cell.x1 - cell.x0);
+    const y = cell.y0 + Math.random() * (cell.y1 - cell.y0);
+    const z = zAt(x) + (Math.random() - 0.5) * 0.002;
     pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 4);
   }
 
-  // 70 per side for visor arms
+  // 520 iconic gleaming white diagonal 8-bit reflection pixels (part 5)
+  for (let i = 0; i < 520; i++) {
+    const cell = glintCells[(Math.random() * glintCells.length) | 0];
+    const x = cell.x0 + (0.08 + 0.84 * Math.random()) * (cell.x1 - cell.x0);
+    const y = cell.y0 + (0.08 + 0.84 * Math.random()) * (cell.y1 - cell.y0);
+    const z = zAt(x) + 0.005 + (Math.random() - 0.5) * 0.0015;
+    pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 5);
+  }
+
+  // 90 per side for chunky pixel temple arms extending back to ears
   for (const side of [-1, 1]) {
     const startX = side * W;
-    const startZ = front - wrap * W * W;
-    const startY = topEdge(startX) - 0.006;
-    for (let i = 0; i < 70; i++) {
+    const startZ = zAt(startX);
+    for (let i = 0; i < 90; i++) {
       const t = Math.random();
       const x = startX + side * 0.025 * t + (Math.random() - 0.5) * 0.002;
-      const y = startY + (Math.random() - 0.5) * 0.004;
-      const z = startZ - 0.16 * t;
+      const y = yTop - pxSize * (0.1 + 0.8 * Math.random());
+      const z = startZ - 0.19 * t;
       pushVisorDot(x, y, z, side, 0, 0.2, 3);
     }
   }
 
   // ---------- Part 2: Lakshay's signature eyebrow-grazing tousled fringe ----------
-  // Skip voxel cap and keep 60% so the layered bangs catch subtle sage glint + rim light
+  // Skip voxel cap and keep 60% so the layered bangs catch glint + rim light
   const fringeDots = [];
   const remainingIndices = [];
   for (let i = 0; i < CANDIDATES_COUNT; i++) {
     const x = candPos[i * 3];
     const y = candPos[i * 3 + 1];
     const z = candPos[i * 3 + 2];
+    const nz = candNorm[i * 3 + 2];
     const isFringeHighlight = y > 0.315 && y < 0.64 && z > 0.20 && Math.abs(x) < 0.265;
     if (isFringeHighlight) {
       if (fringeDots.length < 2100 && Math.random() < 0.6) {
@@ -245,9 +260,14 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
           z,
           nx: candNorm[i * 3],
           ny: candNorm[i * 3 + 1],
-          nz: candNorm[i * 3 + 2],
+          nz,
           part: 2,
         });
+      }
+    } else if (z > 0.16 && nz > 0.2 && isInsideMemeGlasses(x, y)) {
+      // Attenuate face brightness behind the dark smoked meme glasses lenses
+      if (Math.random() < 0.16) {
+        remainingIndices.push(i);
       }
     } else {
       remainingIndices.push(i);

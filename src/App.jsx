@@ -107,7 +107,7 @@ export default function App() {
       </a>
 
       <h1 className="name">Lakshay</h1>
-      <p className="tagline">Builds quiet things with AI</p>
+      <p className="tagline">Loves solving problems</p>
       <p className="hint">Move the light</p>
 
       <a
@@ -143,8 +143,8 @@ export default function App() {
             <p className="drawer-sub">
               A WebGL point-cloud bust sculpted from 66,000 additive Gaussian dots in three.js
               (streamed GLB geometry, MeshSurfaceSampler, 3D voxel density balancing, spatial-hash
-              ridge &amp; thin depth shading, fitted curved visor, 900 dust motes, and cursor-driven
-              head turn + key light).
+              ridge &amp; thin depth shading, 8-bit pixel meme glasses, 900 dust motes, and
+              cursor-driven head turn + key light).
             </p>
 
             <div className="drawer-section-label">Selected Work</div>

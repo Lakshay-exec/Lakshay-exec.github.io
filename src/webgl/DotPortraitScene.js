@@ -88,20 +88,25 @@ const BUST_VERT = `
 
     // 7. Parts modulation
     if (aPart > 1.5 && aPart < 2.5) {
-      b *= 0.92;
-    } else if (aPart > 2.5) {
-      b *= 0.72;
-      if (aPart > 3.5) {
-        b *= 0.56;
-      }
+      // Hair fringe highlight
+      b *= 0.94;
+    } else if (aPart > 2.5 && aPart < 3.5) {
+      // Pixel meme glasses outer border & arms (crisp bright silver-grey frame)
+      b = 0.88 + key * 0.25 + lit * 0.9 + rim * 0.15;
+    } else if (aPart > 3.5 && aPart < 4.5) {
+      // Smoked dark pixel lens fill
+      b *= 0.22;
+    } else if (aPart > 4.5) {
+      // Iconic white 8-bit pixel glare stripes on meme glasses
+      b = 1.65 + lit * 0.85;
     }
     b *= 0.7 + r2 * 0.5;
 
-    // 8. Glint across fringe/visor (parts 2-4)
+    // 8. Glint across fringe & pixel meme glasses (parts 2-5)
     float glint = 0.0;
     if (aPart > 1.5) {
       glint = smoothstep(0.09, 0.0, abs(homePos.x - uGlint));
-      b += glint * 1.2;
+      b += glint * (aPart > 3.5 && aPart < 4.5 ? 0.5 : 1.25);
     }
 
     // 9. Diagonal shine band across turned home position
@@ -146,10 +151,14 @@ const BUST_FRAG = `
     float alpha = exp(-16.0 * r2) * vAlpha;
 
     vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6, 0.0, 1.0));
-    if (vPart > 3.5) {
-      ink = mix(ink, uBlue, 0.6);
+    if (vPart > 4.5) {
+      // Pure gleaming white pixel reflection bars on the meme glasses
+      ink = mix(ink, uBlue, 0.9);
+    } else if (vPart > 3.5) {
+      // Dark smoked pixel lens charcoal tint
+      ink *= 0.45;
     }
-    ink = mix(ink, uBlue, clamp(vGlint * 0.7, 0.0, 1.0));
+    ink = mix(ink, uBlue, clamp(vGlint * 0.75, 0.0, 1.0));
 
     gl_FragColor = vec4(ink * vBrightness * alpha, 1.0);
   }
@@ -228,7 +237,7 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
   });
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
-  renderer.setClearColor(0x0f110d, 1);
+  renderer.setClearColor(0x0e0f11, 1);
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -248,9 +257,9 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
     uLight: { value: new THREE.Vector3(-1.4, 1.2, 1.6) },
     uRingCenter: { value: new THREE.Vector3(0, -0.15, 0) },
     uRingRadius: { value: 0.4 },
-    uInk: { value: new THREE.Color('#c9d4b8') },
-    uBlue: { value: new THREE.Color('#7fa8a3') },
-    uCream: { value: new THREE.Color('#f0e5c8') },
+    uInk: { value: new THREE.Color('#a9aeb5') },
+    uBlue: { value: new THREE.Color('#ffffff') },
+    uCream: { value: new THREE.Color('#f2f4f7') },
   };
 
   const bustPoints = new THREE.Points(

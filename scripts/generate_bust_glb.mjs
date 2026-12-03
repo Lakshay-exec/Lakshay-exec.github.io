@@ -173,13 +173,15 @@ function bustSDF(x, y, z) {
   const browRidge = sdCapsule(ax, y, z, 0.018, 0.348, 0.236, 0.118, 0.346, 0.198, 0.019);
   head = smin(head, browRidge, 0.018);
 
-  // Straight Nose Bridge -> Defined Rounded Tip -> Nostril Alae (matching Side Profile z=0.310!)
-  const noseBridge = sdCapsule(x, y, z, 0.0, 0.342, 0.235, 0.0, 0.242, 0.296, 0.021);
-  const noseTip = sdEllipsoid(x, y, z, 0.0, 0.235, 0.294, 0.025, 0.022, 0.027);
-  const noseAla = sdEllipsoid(ax, y, z, 0.025, 0.228, 0.270, 0.016, 0.014, 0.018);
-  head = smin(head, noseBridge, 0.016);
-  head = smin(head, noseTip, 0.014);
-  head = smin(head, noseAla, 0.012);
+  // Stronger, Wider & More Prominent Nose (bridge -> fuller rounded tip -> wider nostrils)
+  const noseBridge = sdCapsule(x, y, z, 0.0, 0.344, 0.244, 0.0, 0.236, 0.320, 0.027);
+  const noseTip = sdEllipsoid(x, y, z, 0.0, 0.228, 0.322, 0.036, 0.029, 0.037);
+  const noseAla = sdEllipsoid(ax, y, z, 0.036, 0.220, 0.285, 0.023, 0.018, 0.024);
+  const noseSeptum = sdEllipsoid(x, y, z, 0.0, 0.214, 0.298, 0.016, 0.014, 0.020);
+  head = smin(head, noseBridge, 0.018);
+  head = smin(head, noseTip, 0.016);
+  head = smin(head, noseAla, 0.014);
+  head = smin(head, noseSeptum, 0.010);
 
   // Sculpted Upper & Lower Lips + Mentolabial Dip
   const upperLip = sdEllipsoid(x, y, z, 0.0, 0.182, 0.262, 0.046, 0.014, 0.022);
