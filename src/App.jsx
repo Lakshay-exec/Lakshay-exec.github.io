@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { streamAndBuildDots } from './webgl/buildDots';
 import { createDotPortraitScene } from './webgl/DotPortraitScene';
-import { FALLBACK_REPOS, PROFILE } from './data/portfolioData';
+import { PROFILE } from './data/portfolioData';
 import GitHubPortfolio from './components/GitHubPortfolio';
 
 export default function App() {
   const [phase, setPhase] = useState('loading'); // 'loading' | 'ready'
   const [progress, setProgress] = useState(0);
   const [loadError, setLoadError] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeView, setActiveView] = useState('hero'); // 'hero' | 'work'
 
   const stageRef = useRef(null);
@@ -125,7 +124,6 @@ export default function App() {
   // Downward wheel -> horizontal left-to-right scroll (and vertical list scroll inside portfolio)
   useEffect(() => {
     const onWheel = (e) => {
-      if (drawerOpen) return;
       const nav = navRef.current;
       const panel = portfolioPanelRef.current;
       const primaryDelta =
@@ -160,10 +158,6 @@ export default function App() {
     };
 
     const onKeyDown = (e) => {
-      if (drawerOpen) {
-        if (e.key === 'Escape') setDrawerOpen(false);
-        return;
-      }
       if (e.key === 'ArrowRight' || (e.key === 'PageDown' && navRef.current.view === 'hero')) {
         goToView('work');
       } else if (e.key === 'ArrowLeft') {
@@ -178,7 +172,7 @@ export default function App() {
     };
 
     const onTouchEnd = (e) => {
-      if (drawerOpen || e.changedTouches.length !== 1) return;
+      if (e.changedTouches.length !== 1) return;
       const dx = e.changedTouches[0].clientX - navRef.current.touchStartX;
       const dy = e.changedTouches[0].clientY - navRef.current.touchStartY;
       const nav = navRef.current;
@@ -208,7 +202,7 @@ export default function App() {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
     };
-  }, [drawerOpen, goToView]);
+  }, [goToView]);
 
   const pctInt = Math.round(progress * 100);
   const counterText = loadError
@@ -222,7 +216,6 @@ export default function App() {
       className="page"
       data-phase={phase}
       data-view={activeView}
-      data-drawer={drawerOpen ? 'open' : 'closed'}
     >
       <div className="track">
         {/* Left Panel: 132,000-Dot WebGL Portrait Hero */}
@@ -262,17 +255,6 @@ export default function App() {
           <p className="tagline">{PROFILE.tagline}</p>
           <p className="hint">Move the light &middot; Scroll down &rarr;</p>
 
-          <a
-            href="#how-this-was-made"
-            className="pill"
-            onClick={(e) => {
-              e.preventDefault();
-              setDrawerOpen(true);
-            }}
-          >
-            How this page was made &rarr;
-          </a>
-
           <button
             type="button"
             className="work-cue"
@@ -286,66 +268,8 @@ export default function App() {
         <GitHubPortfolio
           panelRef={portfolioPanelRef}
           onBackToHero={() => goToView('hero')}
-          onOpenDrawer={() => setDrawerOpen(true)}
         />
       </div>
-
-      {drawerOpen && (
-        <div
-          className="drawer-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-        >
-          <div className="drawer-card" role="dialog" aria-label="About and selected work">
-            <div className="drawer-header">
-              <h2 className="drawer-title">Lakshay.</h2>
-              <button
-                type="button"
-                className="drawer-close"
-                onClick={() => setDrawerOpen(false)}
-              >
-                Close &times;
-              </button>
-            </div>
-
-            <p className="drawer-sub">
-              A WebGL point-cloud bust sculpted from 132,000 additive Gaussian dots in three.js
-              (streamed GLB geometry, MeshSurfaceSampler, 3D voxel density balancing, spatial-hash
-              ridge &amp; thin depth shading, 8-bit pixel meme glasses, 900 dust motes, cursor-driven
-              head turn + key light, and a horizontal scroll-linked live GitHub repository index).
-            </p>
-
-            <div className="drawer-section-label">Latest Repositories</div>
-            <div className="drawer-projects">
-              {FALLBACK_REPOS.map((repo) => (
-                <a
-                  key={repo.id}
-                  href={repo.homepage || repo.html_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="drawer-project"
-                >
-                  <div>
-                    <div className="drawer-project-name">{repo.name}</div>
-                    <div className="drawer-project-desc">{repo.description}</div>
-                  </div>
-                  <span className="drawer-project-stack">{repo.language || 'Repo'} &rarr;</span>
-                </a>
-              ))}
-            </div>
-
-            <div className="drawer-links">
-              <a href={PROFILE.instagramUrl} target="_blank" rel="noreferrer">
-                Instagram ({PROFILE.instagramHandle})
-              </a>
-              <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer">
-                GitHub ({PROFILE.githubUsername})
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

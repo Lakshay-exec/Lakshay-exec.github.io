@@ -24,7 +24,7 @@ function formatMonthYear(iso) {
   return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
-export default function GitHubPortfolio({ panelRef, onBackToHero, onOpenDrawer }) {
+export default function GitHubPortfolio({ panelRef, onBackToHero }) {
   const [repos, setRepos] = useState(() => normalizeRepos(FALLBACK_REPOS));
   const [syncState, setSyncState] = useState('syncing'); // 'syncing' | 'live' | 'cached'
 
@@ -199,9 +199,9 @@ export default function GitHubPortfolio({ panelRef, onBackToHero, onOpenDrawer }
           <span>
             {PROFILE.name} &middot; {PROFILE.instagramHandle}
           </span>
-          <button type="button" className="footer-link-btn" onClick={onOpenDrawer}>
-            How this page was made &rarr;
-          </button>
+          <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer" className="footer-link">
+            github.com/{PROFILE.githubUsername} &nearr;
+          </a>
         </footer>
       </div>
     </section>
