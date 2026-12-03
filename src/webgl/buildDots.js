@@ -2,17 +2,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
 
-const TOTAL_DOTS = 66000;
-const CANDIDATES_COUNT = 330000; // 5 * 66000
+const TOTAL_DOTS = 132000;
+const CANDIDATES_COUNT = 396000; // 3 * 132000
 
 /**
  * Streams a GLB file with real byte-level download progress,
- * parses it with GLTFLoader, and builds the exact 66,000-dot portrait attributes:
+ * parses it with GLTFLoader, and builds the exact 132,000-dot portrait attributes:
  * - position (world scaled x*2.8, y*2.8 - 0.68, z*2.8)
  * - aNormal
  * - aRand (uniform 0..1)
  * - aShade (ridge, thin)
- * - aPart (1 = bust, 2 = hair lock tips, 3 = visor frame, 4 = visor lens)
+ * - aPart (1 = bust, 2 = hair fringe tips, 3 = glasses border/arms, 4 = dark lenses, 5 = pixel glare)
  */
 export async function streamAndBuildDots(glbUrl, onProgress) {
   const response = await fetch(glbUrl);
@@ -126,7 +126,7 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     return maxZ === -Infinity ? 0.22 : maxZ;
   };
 
-  const W = 0.215;
+  const W = 0.200;
   const COLS = 27;
   const ROWS = 5;
   const pxSize = (2 * W) / COLS;
@@ -201,49 +201,48 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     }
   }
 
-  // 760 crisp outer pixel frame border dots (part 3)
-  for (let i = 0; i < 760; i++) {
+  // 1,300 crisp outer pixel frame border dots (part 3)
+  for (let i = 0; i < 1300; i++) {
     const [ax, ay, bx, by] = borderEdges[(Math.random() * borderEdges.length) | 0];
     const t = Math.random();
-    const x = ax + (bx - ax) * t + (Math.random() - 0.5) * 0.002;
-    const y = ay + (by - ay) * t + (Math.random() - 0.5) * 0.002;
-    const z = zAt(x) + 0.004 + (Math.random() - 0.5) * 0.002;
+    const x = ax + (bx - ax) * t + (Math.random() - 0.5) * 0.0018;
+    const y = ay + (by - ay) * t + (Math.random() - 0.5) * 0.0018;
+    const z = zAt(x) + 0.004 + (Math.random() - 0.5) * 0.0018;
     pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 3);
   }
 
-  // 820 dark smoked pixel lens fill dots (part 4)
-  for (let i = 0; i < 820; i++) {
+  // 1,400 dark smoked pixel lens fill dots (part 4)
+  for (let i = 0; i < 1400; i++) {
     const cell = darkCells[(Math.random() * darkCells.length) | 0];
     const x = cell.x0 + Math.random() * (cell.x1 - cell.x0);
     const y = cell.y0 + Math.random() * (cell.y1 - cell.y0);
-    const z = zAt(x) + (Math.random() - 0.5) * 0.002;
+    const z = zAt(x) + (Math.random() - 0.5) * 0.0018;
     pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 4);
   }
 
-  // 520 iconic gleaming white diagonal 8-bit reflection pixels (part 5)
-  for (let i = 0; i < 520; i++) {
+  // 950 iconic gleaming white diagonal 8-bit reflection pixels (part 5)
+  for (let i = 0; i < 950; i++) {
     const cell = glintCells[(Math.random() * glintCells.length) | 0];
     const x = cell.x0 + (0.08 + 0.84 * Math.random()) * (cell.x1 - cell.x0);
     const y = cell.y0 + (0.08 + 0.84 * Math.random()) * (cell.y1 - cell.y0);
-    const z = zAt(x) + 0.005 + (Math.random() - 0.5) * 0.0015;
+    const z = zAt(x) + 0.005 + (Math.random() - 0.5) * 0.0014;
     pushVisorDot(x, y, z, 2 * wrap * x, 0, 1, 5);
   }
 
-  // 90 per side for chunky pixel temple arms extending back to ears
+  // 150 per side for chunky pixel temple arms extending back to ears
   for (const side of [-1, 1]) {
     const startX = side * W;
     const startZ = zAt(startX);
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 150; i++) {
       const t = Math.random();
-      const x = startX + side * 0.025 * t + (Math.random() - 0.5) * 0.002;
+      const x = startX + side * 0.022 * t + (Math.random() - 0.5) * 0.002;
       const y = yTop - pxSize * (0.1 + 0.8 * Math.random());
-      const z = startZ - 0.19 * t;
+      const z = startZ - 0.18 * t;
       pushVisorDot(x, y, z, side, 0, 0.2, 3);
     }
   }
 
   // ---------- Part 2: Lakshay's signature eyebrow-grazing tousled fringe ----------
-  // Skip voxel cap and keep 60% so the layered bangs catch glint + rim light
   const fringeDots = [];
   const remainingIndices = [];
   for (let i = 0; i < CANDIDATES_COUNT; i++) {
@@ -253,7 +252,7 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     const nz = candNorm[i * 3 + 2];
     const isFringeHighlight = y > 0.315 && y < 0.64 && z > 0.20 && Math.abs(x) < 0.265;
     if (isFringeHighlight) {
-      if (fringeDots.length < 2100 && Math.random() < 0.6) {
+      if (fringeDots.length < 3600 && Math.random() < 0.7) {
         fringeDots.push({
           x,
           y,
@@ -265,8 +264,7 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
         });
       }
     } else if (z > 0.16 && nz > 0.2 && isInsideMemeGlasses(x, y)) {
-      // Attenuate face brightness behind the dark smoked meme glasses lenses
-      if (Math.random() < 0.16) {
+      if (Math.random() < 0.14) {
         remainingIndices.push(i);
       }
     } else {
@@ -274,9 +272,9 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     }
   }
 
-  // ---------- Even Density Voxel Thinned Bust Dots ----------
+  // ---------- Even Density Voxel Thinned Bust Dots (finer 0.0155 grid for 132k face detail) ----------
   const bustNeeded = TOTAL_DOTS - visorDots.length - fringeDots.length;
-  const VOXEL = 0.022;
+  const VOXEL = 0.0155;
   const voxelMap = new Map();
   const key3D = (ix, iy, iz) => ((ix + 512) * 1048576) + ((iy + 512) * 1024) + (iz + 512);
 
@@ -332,7 +330,7 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
 
   // ---------- Spatial Hash Grid for Depth Values (aShade: ridge, thin) ----------
   const R = 0.03;
-  const halfCand = Math.floor(CANDIDATES_COUNT / 2);
+  const halfCand = Math.min(72000, Math.floor(CANDIDATES_COUNT / 2));
   const hashGrid = new Map();
   for (let i = 0; i < halfCand; i++) {
     const hx = Math.floor(candPos[i * 3] / R);

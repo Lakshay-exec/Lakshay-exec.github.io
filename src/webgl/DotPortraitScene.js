@@ -76,9 +76,9 @@ const BUST_VERT = `
     float facing = normalize(normalMatrix * turnedNorm).z;
     float rim = pow(1.0 - abs(facing), 3.0);
 
-    // 5. Brightness
-    float b = 0.3 + key * 0.22 + lit * 1.5 + rim * 0.14;
-    b *= mix(0.55, 1.0, smoothstep(-0.3, 0.25, facing));
+    // 5. Brightness (balanced for 132k fine dots so facial contours don't clip)
+    float b = (0.28 + key * 0.22 + lit * 1.45 + rim * 0.14) * 0.78;
+    b *= mix(0.52, 1.0, smoothstep(-0.3, 0.25, facing));
 
     // 6. Depth attributes (ridge & thin)
     float ridge = aShade.x;
@@ -250,7 +250,7 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
   const bustUniforms = {
     uTime: { value: 0 },
     uAssemble: { value: reducedMotion ? 1 : 0 },
-    uSize: { value: 26 * dpr },
+    uSize: { value: 20.5 * dpr },
     uGlint: { value: -9 },
     uShine: { value: 99 },
     uHead: { value: new THREE.Vector2(0, 0) },
@@ -351,7 +351,7 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
     const worldPerPx = (2 * distance * tan15) / h;
     bustUniforms.uRingRadius.value = 92 * worldPerPx;
     bustUniforms.uRingCenter.value.set(0, -0.15, 0);
-    bustUniforms.uSize.value = 26 * dpr;
+    bustUniforms.uSize.value = 20.5 * dpr;
     lightUniforms.uSize.value = 240 * dpr;
     dustUniforms.uSize.value = 22 * dpr;
   };

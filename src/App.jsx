@@ -67,7 +67,7 @@ export default function App() {
   const counterText = loadError
     ? 'Could not load'
     : String(Math.min(100, Math.max(0, pctInt))).padStart(3, '0');
-  const labelText = loadError ? 'Refresh to try again' : '66,000 dots';
+  const labelText = loadError ? 'Refresh to try again' : '132,000 dots';
 
   return (
     <main
@@ -141,7 +141,7 @@ export default function App() {
             </div>
 
             <p className="drawer-sub">
-              A WebGL point-cloud bust sculpted from 66,000 additive Gaussian dots in three.js
+              A WebGL point-cloud bust sculpted from 132,000 additive Gaussian dots in three.js
               (streamed GLB geometry, MeshSurfaceSampler, 3D voxel density balancing, spatial-hash
               ridge &amp; thin depth shading, 8-bit pixel meme glasses, 900 dust motes, and
               cursor-driven head turn + key light).
