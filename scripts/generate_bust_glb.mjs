@@ -79,26 +79,28 @@ function noise3(x, y, z) {
 function bustSDF(x, y, z) {
   const ax = Math.abs(x);
 
-  // 1. Cranium & Healthy Diamond-Tapered Face Core (fuller natural cheeks, zero gaunt hollow)
-  const cranium = sdEllipsoid(x, y, z, 0.0, 0.425, -0.038, 0.218, 0.250, 0.278);
-  const midFace = sdEllipsoid(x, y, z, 0.0, 0.272, 0.068, 0.186, 0.178, 0.184);
-  let head = smin(cranium, midFace, 0.065);
+  // 1. Cranium & Strong Muscular Full-Cheek Face Core (thick cheeks, masseter muscle, natural diamond taper)
+  const cranium = sdEllipsoid(x, y, z, 0.0, 0.425, -0.035, 0.224, 0.250, 0.282);
+  const midFace = sdEllipsoid(x, y, z, 0.0, 0.268, 0.075, 0.200, 0.184, 0.194);
+  let head = smin(cranium, midFace, 0.068);
 
-  // Diamond Cheekbones + Soft Healthy Mid-Cheek Fullness
-  const zygoma = sdEllipsoid(ax, y, z, 0.134, 0.260, 0.150, 0.062, 0.046, 0.060);
-  const cheekFullness = sdEllipsoid(ax, y, z, 0.114, 0.192, 0.152, 0.056, 0.052, 0.054);
-  head = smin(head, zygoma, 0.038);
-  head = smin(head, cheekFullness, 0.042);
+  // Broad Cheekbones + Thick Healthy Lower Cheeks + Masseter Muscle Mass
+  const zygoma = sdEllipsoid(ax, y, z, 0.142, 0.258, 0.154, 0.068, 0.052, 0.065);
+  const cheekFullness = sdEllipsoid(ax, y, z, 0.128, 0.188, 0.158, 0.068, 0.062, 0.064);
+  const masseter = sdEllipsoid(ax, y, z, 0.148, 0.165, 0.065, 0.052, 0.058, 0.068);
+  head = smin(head, zygoma, 0.042);
+  head = smin(head, cheekFullness, 0.045);
+  head = smin(head, masseter, 0.042);
 
-  // Clean Continuous Human Jawline Ridge (gonial corner -> mandibular body -> chin -> taut submental floor)
-  const jawBack = sdCapsule(ax, y, z, 0.166, 0.245, 0.005, 0.146, 0.148, 0.025, 0.040);
-  const jawBorder = sdCapsule(ax, y, z, 0.146, 0.148, 0.025, 0.042, 0.088, 0.200, 0.039);
-  const chinTip = sdEllipsoid(x, y, z, 0.0, 0.092, 0.208, 0.058, 0.037, 0.048);
-  const submentalFloor = sdCapsule(x, y, z, 0.0, 0.092, 0.175, 0.0, 0.102, 0.040, 0.036);
-  head = smin(head, jawBack, 0.035);
-  head = smin(head, jawBorder, 0.032);
-  head = smin(head, chinTip, 0.030);
-  head = smin(head, submentalFloor, 0.034);
+  // Full Muscular Continuous Jawline & Broad Rounded Chin (solid organic human lower face)
+  const jawBack = sdCapsule(ax, y, z, 0.168, 0.240, 0.015, 0.154, 0.145, 0.035, 0.048);
+  const jawBorder = sdCapsule(ax, y, z, 0.154, 0.145, 0.035, 0.052, 0.088, 0.202, 0.046);
+  const chinTip = sdEllipsoid(x, y, z, 0.0, 0.090, 0.210, 0.068, 0.042, 0.052);
+  const submentalFloor = sdCapsule(x, y, z, 0.0, 0.090, 0.175, 0.0, 0.102, 0.040, 0.042);
+  head = smin(head, jawBack, 0.038);
+  head = smin(head, jawBorder, 0.036);
+  head = smin(head, chinTip, 0.035);
+  head = smin(head, submentalFloor, 0.036);
 
   // 2. Sculpted Facial Features
   const nasionIndent = sdEllipsoid(x, y, z, 0.0, 0.335, 0.242, 0.032, 0.022, 0.030);
@@ -136,23 +138,23 @@ function bustSDF(x, y, z) {
   head = smax(head, -lipPart, 0.008);
   head = smax(head, -mentoDip, 0.012);
 
-  // Anatomically Visible Sculpted Ears (flared helix, concha hollow & rounded earlobe)
+  // Anatomically Visible Sculpted Ears seated cleanly outside fuller cheeks/masseter
   const earBackFlare = ax - Math.max(0.0, (-z - 0.005) * 0.26);
-  const earPlate = sdEllipsoid(earBackFlare, y, z, 0.218, 0.272, -0.028, 0.024, 0.068, 0.044);
-  const earHelixRim = sdCapsule(earBackFlare, y, z, 0.222, 0.328, -0.015, 0.232, 0.268, -0.052, 0.014);
-  const earLobe = sdEllipsoid(earBackFlare, y, z, 0.216, 0.214, -0.014, 0.017, 0.022, 0.019);
-  const earHollow = sdEllipsoid(earBackFlare, y, z, 0.238, 0.270, -0.020, 0.018, 0.040, 0.022);
+  const earPlate = sdEllipsoid(earBackFlare, y, z, 0.228, 0.272, -0.028, 0.025, 0.068, 0.044);
+  const earHelixRim = sdCapsule(earBackFlare, y, z, 0.232, 0.328, -0.015, 0.242, 0.268, -0.052, 0.015);
+  const earLobe = sdEllipsoid(earBackFlare, y, z, 0.226, 0.214, -0.014, 0.018, 0.022, 0.019);
+  const earHollow = sdEllipsoid(earBackFlare, y, z, 0.248, 0.270, -0.020, 0.018, 0.040, 0.022);
   let earAll = smin(earPlate, earHelixRim, 0.012);
   earAll = smin(earAll, earLobe, 0.012);
   earAll = smax(earAll, -earHollow, 0.009);
   head = smin(head, earAll, 0.015);
 
   // 3. Textured Tousled Crown & Forward Fringe
-  const hairTop = sdEllipsoid(x, y, z, 0.0, 0.505, -0.015, 0.272, 0.202, 0.292);
-  const hairSidePuff = sdEllipsoid(ax, y, z, 0.200, 0.465, -0.005, 0.074, 0.112, 0.190);
-  const hairBack = sdEllipsoid(x, y, z, 0.0, 0.365, -0.165, 0.222, 0.215, 0.162);
-  const hairNape = sdEllipsoid(x, y, z, 0.0, 0.185, -0.145, 0.142, 0.112, 0.088);
-  const hairFringeMass = sdEllipsoid(x + 0.012, y, z, 0.0, 0.440, 0.180, 0.195, 0.095, 0.142);
+  const hairTop = sdEllipsoid(x, y, z, 0.0, 0.505, -0.015, 0.276, 0.202, 0.294);
+  const hairSidePuff = sdEllipsoid(ax, y, z, 0.205, 0.465, -0.005, 0.076, 0.112, 0.190);
+  const hairBack = sdEllipsoid(x, y, z, 0.0, 0.365, -0.165, 0.224, 0.215, 0.162);
+  const hairNape = sdEllipsoid(x, y, z, 0.0, 0.185, -0.145, 0.146, 0.112, 0.088);
+  const hairFringeMass = sdEllipsoid(x + 0.012, y, z, 0.0, 0.440, 0.180, 0.198, 0.095, 0.142);
 
   let hairVol = smin(hairTop, hairSidePuff, 0.060);
   hairVol = smin(hairVol, hairBack, 0.072);
@@ -167,13 +169,13 @@ function bustSDF(x, y, z) {
     z,
     0.0,
     0.198,
-    0.218,
-    0.192,
+    0.220,
+    0.202,
     0.164,
     0.168
   );
   // Trim hair cleanly around & above ears so both ears stay crisp and unobstructed
-  const earHairTrim = sdEllipsoid(ax, y, z, 0.232, 0.268, -0.025, 0.056, 0.082, 0.064);
+  const earHairTrim = sdEllipsoid(ax, y, z, 0.242, 0.268, -0.025, 0.058, 0.082, 0.064);
   hairVol = smax(hairVol, -faceOpening, 0.024);
   hairVol = smax(hairVol, -earHairTrim, 0.022);
 
@@ -186,14 +188,13 @@ function bustSDF(x, y, z) {
 
   let bust = smin(head, hairVol, 0.022);
 
-  // 4. Sturdy Athletic Neck set cleanly BEHIND the Chin & Jaw (r = 0.138, centered z = -0.046)
-  const neckCore = sdCapsule(x, y, z, 0.0, 0.10, -0.046, 0.0, -0.25, -0.052, 0.138);
-  const neckMuscle = sdCapsule(ax, y, z, 0.106, 0.11, -0.034, 0.036, -0.22, 0.080, 0.032);
-  const trap = sdCapsule(ax, y, z, 0.100, -0.18, -0.052, 0.39, -0.34, -0.03, 0.128);
+  // 4. Muscular Athletic Neck & Traps (r = 0.142, strong SCM muscles & traps)
+  const neckCore = sdCapsule(x, y, z, 0.0, 0.10, -0.044, 0.0, -0.25, -0.050, 0.142);
+  const neckMuscle = sdCapsule(ax, y, z, 0.112, 0.11, -0.032, 0.038, -0.22, 0.084, 0.035);
+  const trap = sdCapsule(ax, y, z, 0.105, -0.18, -0.050, 0.40, -0.34, -0.03, 0.134);
   let neckAll = smin(neckCore, neckMuscle, 0.028);
   neckAll = smin(neckAll, trap, 0.068);
-  // Crisp neck-to-head join so the jaw ridge above stays sharp!
-  bust = smin(bust, neckAll, 0.024);
+  bust = smin(bust, neckAll, 0.026);
 
   // 5. Relaxed Crew-Neck Tee Shoulders & Upper Chest
   const torsoMain = sdEllipsoid(x, y, z, 0.0, -0.66, -0.015, 0.50, 0.45, 0.265);

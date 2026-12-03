@@ -126,7 +126,7 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     return maxZ === -Infinity ? 0.22 : maxZ;
   };
 
-  const W = 0.200;
+  const W = 0.210;
   const COLS = 27;
   const ROWS = 5;
   const pxSize = (2 * W) / COLS;
