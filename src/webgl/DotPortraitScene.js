@@ -6,8 +6,16 @@ const BUST_VERT = `
   attribute vec2 aShade;
   attribute float aPart;
 
+  attribute vec3 aTargetPos;
+  attribute vec3 aTargetNormal;
+  attribute float aTargetPart;
+
   uniform float uTime;
   uniform float uAssemble;
+  uniform float uMorph;
+  uniform float uMorphDir;
+  uniform float uIsRepoA;
+  uniform float uIsRepoB;
   uniform float uSize;
   uniform float uGlint;
   uniform float uShine;
@@ -21,6 +29,7 @@ const BUST_VERT = `
   varying float vShine;
   varying float vGlint;
   varying float vPart;
+  varying float vWave;
 
   mat3 rotY(float a) {
     float c = cos(a);
@@ -35,21 +44,45 @@ const BUST_VERT = `
   }
 
   void main() {
-    vec3 homePos = position;
-    vec3 homeNorm = normalize(aNormal);
+    float r2 = fract(sin(aRand * 91.7) * 43758.5453);
 
-    // 1. Head turn about pivot (0, -1, 0)
-    float head = smoothstep(-1.3, -0.6, homePos.y);
-    mat3 turn = rotY(uHead.x * (0.25 + 0.75 * head)) * rotX(uHead.y * head);
-    vec3 pivot = vec3(0.0, -1.0, 0.0);
+    // 0. Traveling NaonTech-style wave morph between Page A and Page B
+    float dirSign = uMorphDir >= 0.0 ? -1.0 : 1.0;
+    float waveDelay = clamp(
+      (position.y * 0.16 * dirSign + position.x * 0.12 + 0.30) * 0.55 + aRand * 0.32,
+      0.0,
+      0.56
+    );
+    float w = smoothstep(waveDelay, waveDelay + 0.44, uMorph);
+    float wEase = w < 0.5
+      ? 4.0 * w * w * w
+      : 1.0 - pow(-2.0 * w + 2.0, 3.0) / 2.0;
+    float waveCrest = sin(wEase * 3.14159265);
+
+    vec3 homePos = mix(position, aTargetPos, wEase);
+    vec3 homeNorm = normalize(mix(normalize(aNormal), normalize(aTargetNormal), wEase));
+    float activePart = mix(aPart, aTargetPart, step(0.5, wEase));
+    float activeRepo = mix(uIsRepoA, uIsRepoB, wEase);
+
+    // 1. Pivot rotation (head look on Page 0; gentle 3D tilt & ambient float on Repo Pages)
+    float head = mix(smoothstep(-1.3, -0.6, homePos.y), 0.72, activeRepo);
+    float repoYaw = activeRepo * sin(uTime * 0.35) * 0.14;
+    mat3 turn = rotY(uHead.x * (0.25 + 0.75 * head) + repoYaw) * rotX(uHead.y * head);
+    vec3 pivot = mix(vec3(0.0, -1.0, 0.0), vec3(0.18, 0.0, 0.0), activeRepo);
     vec3 turnedHome = pivot + turn * (homePos - pivot);
     vec3 turnedNorm = normalize(turn * homeNorm);
 
-    // 2. Subtle breathing along normal
+    // 2. Subtle breathing along normal + NaonTech traveling wave displacement
     vec3 breathedHome = turnedHome + turnedNorm * sin(uTime * 1.4 + aRand * 60.0) * 0.006;
+    float swirlA = aRand * 22.0 + uTime * 1.3 + homePos.y * 2.5 + homePos.x * 1.8;
+    vec3 waveDisp = vec3(
+      cos(swirlA) * 0.62 + sin(homePos.y * 3.2 + uMorph * 6.283) * 0.38,
+      sin(swirlA * 0.85) * 0.46 + 0.24 * uMorphDir,
+      0.75 + r2 * 1.35
+    ) * waveCrest * 0.82;
+    breathedHome += waveDisp;
 
     // 3. Entrance from loader ring
-    float r2 = fract(sin(aRand * 91.7) * 43758.5453);
     float t = clamp((uAssemble - aRand * 0.45) / 0.55, 0.0, 1.0);
     float e = t < 0.5
       ? 4.0 * t * t * t
@@ -76,37 +109,35 @@ const BUST_VERT = `
     float facing = normalize(normalMatrix * turnedNorm).z;
     float rim = pow(1.0 - abs(facing), 3.0);
 
-    // 5. Brightness (balanced for 132k fine dots so facial contours don't clip)
+    // 5. Brightness (balanced for 132k fine dots)
     float b = (0.28 + key * 0.22 + lit * 1.45 + rim * 0.14) * 0.78;
     b *= mix(0.52, 1.0, smoothstep(-0.3, 0.25, facing));
 
-    // 6. Depth attributes (ridge & thin)
-    float ridge = aShade.x;
-    float thin = aShade.y;
+    // 6. Depth attributes (ridge & thin, attenuated smoothly on repo morph pages)
+    float shadeMask = 1.0 - activeRepo;
+    float ridge = aShade.x * shadeMask;
+    float thin = aShade.y * shadeMask;
     b *= ridge > 0.0 ? (1.0 + ridge * 0.7) : (1.0 + ridge * 0.5);
     b += thin * (0.26 + key * 0.3);
 
-    // 7. Parts modulation
-    if (aPart > 1.5 && aPart < 2.5) {
-      // Hair fringe highlight
-      b *= 0.94;
-    } else if (aPart > 2.5 && aPart < 3.5) {
-      // Pixel meme glasses outer border & arms (crisp bright silver-grey frame)
+    // 7. Parts modulation (0-5 bust+meme glasses OR repo typography+sculpture highlights)
+    if (activePart > 1.5 && activePart < 2.5) {
+      b *= mix(0.94, 1.15, activeRepo);
+    } else if (activePart > 2.5 && activePart < 3.5) {
       b = 0.88 + key * 0.25 + lit * 0.9 + rim * 0.15;
-    } else if (aPart > 3.5 && aPart < 4.5) {
-      // Smoked dark pixel lens fill
+    } else if (activePart > 3.5 && activePart < 4.5) {
       b *= 0.22;
-    } else if (aPart > 4.5) {
-      // Iconic white 8-bit pixel glare stripes on meme glasses
-      b = 1.65 + lit * 0.85;
+    } else if (activePart > 4.5) {
+      b = mix(1.65, 1.25, activeRepo) + lit * 0.85;
     }
     b *= 0.7 + r2 * 0.5;
+    b += waveCrest * 0.85;
 
-    // 8. Glint across fringe & pixel meme glasses (parts 2-5)
+    // 8. Glint across fringe, meme glasses & repo text/accents (parts 2-5)
     float glint = 0.0;
-    if (aPart > 1.5) {
+    if (activePart > 1.5) {
       glint = smoothstep(0.09, 0.0, abs(homePos.x - uGlint));
-      b += glint * (aPart > 3.5 && aPart < 4.5 ? 0.5 : 1.25);
+      b += glint * (activePart > 3.5 && activePart < 4.5 ? 0.5 : 1.15);
     }
 
     // 9. Diagonal shine band across turned home position
@@ -119,14 +150,15 @@ const BUST_VERT = `
     vBrightness = b;
     vShine = shine;
     vGlint = glint;
-    vPart = aPart;
+    vPart = activePart;
+    vWave = waveCrest;
 
     vec4 mvPos = modelViewMatrix * vec4(worldPos, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
     // 11. Size
     float depth = max(0.1, -mvPos.z);
-    gl_PointSize = uSize * (0.45 + r2 * r2 * 1.3) * (1.0 + shine * 0.6) / depth;
+    gl_PointSize = uSize * (0.45 + r2 * r2 * 1.3) * (1.0 + shine * 0.6 + waveCrest * 0.45) / depth;
   }
 `;
 
@@ -142,6 +174,7 @@ const BUST_FRAG = `
   varying float vShine;
   varying float vGlint;
   varying float vPart;
+  varying float vWave;
 
   void main() {
     vec2 c = gl_PointCoord - 0.5;
@@ -150,9 +183,9 @@ const BUST_FRAG = `
 
     float alpha = exp(-16.0 * r2) * vAlpha;
 
-    vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6, 0.0, 1.0));
+    vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6 + vWave * 0.45, 0.0, 1.0));
     if (vPart > 4.5) {
-      // Pure gleaming white pixel reflection bars on the meme glasses
+      // Pure gleaming white highlights
       ink = mix(ink, uBlue, 0.9);
     } else if (vPart > 3.5) {
       // Dark smoked pixel lens charcoal tint
@@ -230,7 +263,7 @@ const DUST_FRAG = `
   }
 `;
 
-export function createDotPortraitScene(container, dotResult, { onReadyPhase, reducedMotion, isPausedRef }) {
+export function createDotPortraitScene(container, dotResult, { onReadyPhase, reducedMotion }) {
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
     powerPreference: 'high-performance',
@@ -246,10 +279,27 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
 
   const tan15 = Math.tan(THREE.MathUtils.degToRad(15));
 
+  // Snapshot Page 0 (portrait bust) attributes & attach dynamic morph targets
+  const geo = dotResult.geometry;
+  const basePos = new Float32Array(geo.getAttribute('position').array);
+  const baseNorm = new Float32Array(geo.getAttribute('aNormal').array);
+  const basePart = new Float32Array(geo.getAttribute('aPart').array);
+
+  const targetPosAttr = new THREE.BufferAttribute(new Float32Array(basePos), 3);
+  const targetNormAttr = new THREE.BufferAttribute(new Float32Array(baseNorm), 3);
+  const targetPartAttr = new THREE.BufferAttribute(new Float32Array(basePart), 1);
+  geo.setAttribute('aTargetPos', targetPosAttr);
+  geo.setAttribute('aTargetNormal', targetNormAttr);
+  geo.setAttribute('aTargetPart', targetPartAttr);
+
   // 1. Bust Points
   const bustUniforms = {
     uTime: { value: 0 },
     uAssemble: { value: reducedMotion ? 1 : 0 },
+    uMorph: { value: 0 },
+    uMorphDir: { value: 1 },
+    uIsRepoA: { value: 0 },
+    uIsRepoB: { value: 0 },
     uSize: { value: 20.5 * dpr },
     uGlint: { value: -9 },
     uShine: { value: 99 },
@@ -263,7 +313,7 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
   };
 
   const bustPoints = new THREE.Points(
-    dotResult.geometry,
+    geo,
     new THREE.ShaderMaterial({
       vertexShader: BUST_VERT,
       fragmentShader: BUST_FRAG,
@@ -415,11 +465,6 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
   }
 
   const animate = (nowMs) => {
-    if (isPausedRef?.current) {
-      lastMs = nowMs;
-      rafId = requestAnimationFrame(animate);
-      return;
-    }
     const dt = Math.min(0.05, (nowMs - lastMs) * 0.001);
     lastMs = nowMs;
     const t = (nowMs - startMs) * 0.001;
@@ -503,7 +548,45 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
 
   rafId = requestAnimationFrame(animate);
 
-  return () => {
+  let activePairA = 0;
+  let activePairB = 0;
+
+  const setTransition = (pageA, pageB, morphT, dir, getPageTarget) => {
+    if (pageA !== activePairA || pageB !== activePairB) {
+      const targetA = pageA === 0 ? { positions: basePos, normals: baseNorm, parts: basePart } : getPageTarget(pageA);
+      const targetB = pageB === 0 ? { positions: basePos, normals: baseNorm, parts: basePart } : getPageTarget(pageB);
+
+      if (targetA && targetB) {
+        const posAttr = geo.getAttribute('position');
+        const normAttr = geo.getAttribute('aNormal');
+        const partAttr = geo.getAttribute('aPart');
+
+        posAttr.array.set(targetA.positions);
+        normAttr.array.set(targetA.normals);
+        partAttr.array.set(targetA.parts);
+        posAttr.needsUpdate = true;
+        normAttr.needsUpdate = true;
+        partAttr.needsUpdate = true;
+
+        targetPosAttr.array.set(targetB.positions);
+        targetNormAttr.array.set(targetB.normals);
+        targetPartAttr.array.set(targetB.parts);
+        targetPosAttr.needsUpdate = true;
+        targetNormAttr.needsUpdate = true;
+        targetPartAttr.needsUpdate = true;
+
+        activePairA = pageA;
+        activePairB = pageB;
+      }
+    }
+
+    bustUniforms.uMorph.value = morphT;
+    bustUniforms.uMorphDir.value = dir >= 0 ? 1 : -1;
+    bustUniforms.uIsRepoA.value = pageA > 0 ? 1 : 0;
+    bustUniforms.uIsRepoB.value = pageB > 0 ? 1 : 0;
+  };
+
+  const destroy = () => {
     if (rafId !== null) cancelAnimationFrame(rafId);
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onPointerMove);
@@ -517,4 +600,6 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
       container.removeChild(renderer.domElement);
     }
   };
+
+  return { destroy, setTransition };
 }
