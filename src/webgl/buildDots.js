@@ -139,17 +139,17 @@ export async function streamAndBuildDots(glbUrl, onProgress) {
     '...BBBBBB.........BBBBBB...',
   ];
 
-  // Sit cleanly forward of the brow & nose bridge with subtle wrap
+  // Sit cleanly on the eyes & upper nose bridge (so the nose tip protrudes ahead of the shades)
   let front = -Infinity;
-  for (let x = -0.06; x <= 0.06; x += 0.01) {
-    for (let y = 0.27; y <= 0.35; y += 0.01) {
+  for (let x = -0.04; x <= 0.04; x += 0.01) {
+    for (let y = 0.305; y <= 0.345; y += 0.01) {
       const h = faceHeightAt(x, y);
       if (h > front) front = h;
     }
   }
-  if (!Number.isFinite(front)) front = 0.285;
-  front += 0.022;
-  const wrap = 0.38;
+  if (!Number.isFinite(front)) front = 0.255;
+  front = Math.min(front + 0.018, 0.280);
+  const wrap = 1.45;
 
   const cellAt = (r, c) => {
     if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return '.';
