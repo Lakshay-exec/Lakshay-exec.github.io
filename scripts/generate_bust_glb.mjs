@@ -79,29 +79,26 @@ function noise3(x, y, z) {
 function bustSDF(x, y, z) {
   const ax = Math.abs(x);
 
-  // 1. Cranium & Tapered Diamond Upper Face
-  const cranium = sdEllipsoid(x, y, z, 0.0, 0.425, -0.038, 0.215, 0.250, 0.278);
-  const midFace = sdEllipsoid(x, y, z, 0.0, 0.275, 0.065, 0.178, 0.175, 0.180);
+  // 1. Cranium & Healthy Diamond-Tapered Face Core (fuller natural cheeks, zero gaunt hollow)
+  const cranium = sdEllipsoid(x, y, z, 0.0, 0.425, -0.038, 0.218, 0.250, 0.278);
+  const midFace = sdEllipsoid(x, y, z, 0.0, 0.272, 0.068, 0.186, 0.178, 0.184);
   let head = smin(cranium, midFace, 0.065);
 
-  // Diamond Cheekbones (high broad zygomatic arch -> widest upper face plane)
-  const zygoma = sdEllipsoid(ax, y, z, 0.132, 0.262, 0.148, 0.058, 0.042, 0.058);
-  head = smin(head, zygoma, 0.036);
+  // Diamond Cheekbones + Soft Healthy Mid-Cheek Fullness
+  const zygoma = sdEllipsoid(ax, y, z, 0.134, 0.260, 0.150, 0.062, 0.046, 0.060);
+  const cheekFullness = sdEllipsoid(ax, y, z, 0.114, 0.192, 0.152, 0.056, 0.052, 0.054);
+  head = smin(head, zygoma, 0.038);
+  head = smin(head, cheekFullness, 0.042);
 
   // Clean Continuous Human Jawline Ridge (gonial corner -> mandibular body -> chin -> taut submental floor)
-  // Bottom edge runs taut & clean along y ≈ 0.058..0.116 with zero hanging chin hook or carved hole
-  const jawBack = sdCapsule(ax, y, z, 0.162, 0.245, 0.005, 0.142, 0.148, 0.025, 0.035);
-  const jawBorder = sdCapsule(ax, y, z, 0.142, 0.148, 0.025, 0.038, 0.088, 0.200, 0.033);
-  const chinTip = sdEllipsoid(x, y, z, 0.0, 0.092, 0.208, 0.050, 0.035, 0.046);
-  const submentalFloor = sdCapsule(x, y, z, 0.0, 0.092, 0.175, 0.0, 0.102, 0.040, 0.034);
-  head = smin(head, jawBack, 0.032);
-  head = smin(head, jawBorder, 0.028);
-  head = smin(head, chinTip, 0.028);
-  head = smin(head, submentalFloor, 0.032);
-
-  // Subtle Buccal Hollow beneath Zygoma (carves diamond taper between cheekbone & jaw border)
-  const cheekHollow = sdEllipsoid(ax, y, z, 0.122, 0.188, 0.150, 0.032, 0.034, 0.030);
-  head = smax(head, -cheekHollow, 0.022);
+  const jawBack = sdCapsule(ax, y, z, 0.166, 0.245, 0.005, 0.146, 0.148, 0.025, 0.040);
+  const jawBorder = sdCapsule(ax, y, z, 0.146, 0.148, 0.025, 0.042, 0.088, 0.200, 0.039);
+  const chinTip = sdEllipsoid(x, y, z, 0.0, 0.092, 0.208, 0.058, 0.037, 0.048);
+  const submentalFloor = sdCapsule(x, y, z, 0.0, 0.092, 0.175, 0.0, 0.102, 0.040, 0.036);
+  head = smin(head, jawBack, 0.035);
+  head = smin(head, jawBorder, 0.032);
+  head = smin(head, chinTip, 0.030);
+  head = smin(head, submentalFloor, 0.034);
 
   // 2. Sculpted Facial Features
   const nasionIndent = sdEllipsoid(x, y, z, 0.0, 0.335, 0.242, 0.032, 0.022, 0.030);
@@ -189,18 +186,18 @@ function bustSDF(x, y, z) {
 
   let bust = smin(head, hairVol, 0.022);
 
-  // 4. Natural Athletic Wider Neck set cleanly BEHIND the Chin & Jaw (r = 0.125, centered z = -0.046)
-  const neckCore = sdCapsule(x, y, z, 0.0, 0.10, -0.046, 0.0, -0.25, -0.052, 0.125);
-  const neckMuscle = sdCapsule(ax, y, z, 0.096, 0.11, -0.036, 0.032, -0.22, 0.075, 0.028);
-  const trap = sdCapsule(ax, y, z, 0.092, -0.18, -0.052, 0.38, -0.34, -0.03, 0.120);
-  let neckAll = smin(neckCore, neckMuscle, 0.026);
-  neckAll = smin(neckAll, trap, 0.065);
+  // 4. Sturdy Athletic Neck set cleanly BEHIND the Chin & Jaw (r = 0.138, centered z = -0.046)
+  const neckCore = sdCapsule(x, y, z, 0.0, 0.10, -0.046, 0.0, -0.25, -0.052, 0.138);
+  const neckMuscle = sdCapsule(ax, y, z, 0.106, 0.11, -0.034, 0.036, -0.22, 0.080, 0.032);
+  const trap = sdCapsule(ax, y, z, 0.100, -0.18, -0.052, 0.39, -0.34, -0.03, 0.128);
+  let neckAll = smin(neckCore, neckMuscle, 0.028);
+  neckAll = smin(neckAll, trap, 0.068);
   // Crisp neck-to-head join so the jaw ridge above stays sharp!
-  bust = smin(bust, neckAll, 0.022);
+  bust = smin(bust, neckAll, 0.024);
 
   // 5. Relaxed Crew-Neck Tee Shoulders & Upper Chest
   const torsoMain = sdEllipsoid(x, y, z, 0.0, -0.66, -0.015, 0.50, 0.45, 0.265);
-  const upperChest = sdEllipsoid(x, y, z, 0.0, -0.35, -0.015, 0.35, 0.18, 0.210);
+  const upperChest = sdEllipsoid(x, y, z, 0.0, -0.35, -0.015, 0.36, 0.18, 0.215);
   const shoulder = sdCapsule(ax, y, z, 0.24, -0.35, -0.02, 0.58, -0.56, -0.02, 0.185);
   const armDrop = sdCapsule(ax, y, z, 0.58, -0.52, -0.02, 0.64, -0.92, -0.02, 0.175);
   let shirt = smin(torsoMain, upperChest, 0.085);
@@ -213,7 +210,7 @@ function bustSDF(x, y, z) {
   }
 
   const collarTiltY = y + 0.265 + z * 0.34;
-  const collarRing = sdTorus(x, collarTiltY, z - 0.015, 0.184, 0.021);
+  const collarRing = sdTorus(x, collarTiltY, z - 0.015, 0.196, 0.022);
   shirt = smin(shirt, collarRing, 0.016);
 
   bust = smin(bust, shirt, 0.042);
