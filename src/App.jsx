@@ -211,7 +211,7 @@ export default function App() {
       st.target = Math.max(0, Math.min(maxPage, st.target));
       const diff = st.target - st.current;
       if (Math.abs(diff) > 0.0004) {
-        st.current += diff * (1 - Math.exp(-dt * 5.2));
+        st.current += diff * (1 - Math.exp(-dt * 3.0));
       } else {
         st.current = st.target;
       }
