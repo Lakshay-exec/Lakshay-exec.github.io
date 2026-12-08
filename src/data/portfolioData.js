@@ -6,6 +6,9 @@ export const PROFILE = {
   githubUrl: 'https://github.com/Lakshay-exec',
   instagramUrl: 'https://www.instagram.com/sarcasticlakshay',
   instagramHandle: '@sarcasticlakshay',
+  linkedinUrl: 'https://www.linkedin.com/in/sarcasticlakshay/',
+  xUrl: 'https://x.com/scornarc',
+  xHandle: '@scornarc',
 };
 
 export const FALLBACK_REPOS = [
@@ -71,7 +74,7 @@ export const FALLBACK_REPOS = [
   },
 ];
 
-// 4 curated portfolio sections, each rendered with 3 vertical template cards.
+// 4 portfolio sections, each rendered with 3 vertical cards.
 export const BASE_SECTIONS = [
   {
     id: 'social-media-automations',
@@ -96,8 +99,8 @@ export const BASE_SECTIONS = [
         slug: 'instagram-automation',
         repoName: 'social-media-agent',
         title: 'Instagram Automation',
-        shortDesc: 'Currently down due to Meta API & engagement bugs — actively debugging and rebuilding.',
-        fullDesc: 'Automated Instagram comment liker and AI peer commenter. Currently paused while resolving Meta Graph API authorization and engagement token issues.',
+        shortDesc: 'Currently down due to Meta API & engagement bugs — actively debugging and working on fixes.',
+        fullDesc: 'Automated Instagram comment liker and AI peer commenter. Currently down while resolving Meta Graph API authorization and engagement token issues.',
         status: 'down',
         statusText: 'Currently Down · Fixing Bugs',
         logoType: 'instagram',
@@ -109,7 +112,7 @@ export const BASE_SECTIONS = [
         slug: 'youtube-automation',
         repoName: null,
         title: 'YouTube Automation',
-        shortDesc: 'Automated topic discovery, metadata optimization, and upload pipeline — coming soon.',
+        shortDesc: 'Automated topic discovery, metadata optimization, and scheduled publishing pipeline — coming soon.',
         fullDesc: 'End-to-end YouTube Shorts & channel automation workflow — currently in development.',
         status: 'coming-soon',
         statusText: 'Coming Soon',
@@ -153,15 +156,15 @@ export const BASE_SECTIONS = [
         homepage: 'https://lakshay-exec.github.io',
       },
       {
-        slug: 'creative-web-slot-3',
+        slug: 'spatial-synth-web',
         repoName: null,
-        title: 'Web Experiment 03',
-        shortDesc: 'Next interactive shader & editorial web experience — coming soon.',
-        fullDesc: 'Reserved showcase template for the next creative web build.',
+        title: 'Monochrome Web OS',
+        shortDesc: 'Next interactive shader & audio-reactive web playground — coming soon.',
+        fullDesc: 'Next interactive shader & audio-reactive browser experience currently in early prototyping.',
         status: 'coming-soon',
         statusText: 'Coming Soon',
         logoType: 'placeholder',
-        language: 'Template',
+        language: 'WebGL',
         html_url: '',
         homepage: '',
       },
@@ -171,44 +174,44 @@ export const BASE_SECTIONS = [
     id: 'open-source-contributions',
     index: '03',
     title: 'Open Source Contributions',
-    subtitle: 'Public PRs, developer tooling fixes & community ecosystem work.',
+    subtitle: 'Protocol tooling, GenAI reliability primitives & WebGL graphics engineering.',
     cards: [
       {
-        slug: 'oss-slot-1',
+        slug: 'bitcoin-blockchain',
         repoName: null,
-        title: 'Tooling & PRs',
-        shortDesc: 'Community pull requests and open developer utilities — coming soon.',
-        fullDesc: 'Open-source contributions slot.',
+        title: 'Bitcoin Blockchain',
+        shortDesc: 'Peer-to-peer UTXO verification helpers, mempool fee telemetry & script-level protocol tooling.',
+        fullDesc: 'Open-source Bitcoin node & mempool analytics utilities built for verifiable transaction inspection and lightweight block validation.',
         status: 'coming-soon',
         statusText: 'Coming Soon',
-        logoType: 'oss',
-        language: 'Template',
+        logoType: 'bitcoin',
+        language: 'Protocol',
         html_url: '',
         homepage: '',
       },
       {
-        slug: 'oss-slot-2',
+        slug: 'open-agent-guardrails',
         repoName: null,
-        title: 'SDK Integrations',
-        shortDesc: 'Shared libraries and open automation templates — coming soon.',
-        fullDesc: 'Open-source contributions slot.',
+        title: 'Open Agent Guardrails',
+        shortDesc: 'Token circuit-breakers, structured retry pipelines & rate-limit resilience for autonomous AI agents.',
+        fullDesc: 'Drop-in reliability layer for LLM automation bots handling 503/504 failover, strict JSON validation, and zero-leak secret handling.',
         status: 'coming-soon',
         statusText: 'Coming Soon',
         logoType: 'oss',
-        language: 'Template',
+        language: 'Python',
         html_url: '',
         homepage: '',
       },
       {
-        slug: 'oss-slot-3',
+        slug: 'webgl-wave-morph',
         repoName: null,
-        title: 'Community Builds',
-        shortDesc: 'Reserved template for upcoming collaborative open-source releases.',
-        fullDesc: 'Open-source contributions slot.',
+        title: 'WebGL Wave Morph',
+        shortDesc: 'Open-source 132k-point GPU dispersion shader & SVG-to-3D dot sculpture library built on Three.js.',
+        fullDesc: 'Reusable Three.js GLSL particle morphing kernel transforming arbitrary GLB meshes and vector paths cleanly at 60fps.',
         status: 'coming-soon',
         statusText: 'Coming Soon',
-        logoType: 'oss',
-        language: 'Template',
+        logoType: 'wave',
+        language: 'GLSL',
         html_url: '',
         homepage: '',
       },
@@ -218,7 +221,7 @@ export const BASE_SECTIONS = [
     id: 'network-utility',
     index: '04',
     title: 'Network Utility',
-    subtitle: 'Low-level routing, split-tunneling & system network control tools.',
+    subtitle: 'Low-level routing, latency stabilization & cross-device split-tunneling tools.',
     cards: [
       {
         slug: 'aetherroute',
@@ -234,28 +237,28 @@ export const BASE_SECTIONS = [
         homepage: 'https://github.com/Lakshay-exec/AetherRoute/releases/latest',
       },
       {
-        slug: 'network-slot-2',
+        slug: 'aetherpulse',
         repoName: null,
-        title: 'Route Diagnostics',
-        shortDesc: 'Adapter latency & packet path inspector — coming soon.',
-        fullDesc: 'Reserved template for upcoming network utility.',
+        title: 'AetherPulse',
+        shortDesc: 'Low-overhead packet latency optimizer engineered to stabilize network routes and cut gaming ping.',
+        fullDesc: 'Real-time route telemetry, DNS/gateway path scoring, and QoS tuning tool built to minimize ping spikes and packet jitter.',
         status: 'coming-soon',
         statusText: 'Coming Soon',
-        logoType: 'placeholder',
-        language: 'Template',
+        logoType: 'pulse',
+        language: 'Networking',
         html_url: '',
         homepage: '',
       },
       {
-        slug: 'network-slot-3',
+        slug: 'aetherroute-mobile',
         repoName: null,
-        title: 'Tunnel Guard',
-        shortDesc: 'Automated interface failover & rule daemon — coming soon.',
-        fullDesc: 'Reserved template for upcoming network utility.',
+        title: 'AetherRoute Mobile',
+        shortDesc: 'Cross-device mobile split-tunneling & per-app interface routing companion — coming soon.',
+        fullDesc: 'Portable mobile split-tunneling companion bringing per-app interface selection and route isolation to mobile devices.',
         status: 'coming-soon',
         statusText: 'Coming Soon',
-        logoType: 'placeholder',
-        language: 'Template',
+        logoType: 'mobile',
+        language: 'Mobile',
         html_url: '',
         homepage: '',
       },
@@ -266,8 +269,8 @@ export const BASE_SECTIONS = [
 function classifySectionId(repo) {
   const hay = `${repo.name || ''} ${repo.description || ''} ${repo.language || ''}`.toLowerCase();
   if (/threads|insta|social|youtube|bot|tweet|tiktok/.test(hay)) return 'social-media-automations';
-  if (/route|tunnel|vpn|network|dns|packet|net|powershell/.test(hay)) return 'network-utility';
-  if (repo.fork) return 'open-source-contributions';
+  if (/route|tunnel|vpn|network|dns|packet|net|powershell|pulse/.test(hay)) return 'network-utility';
+  if (repo.fork || /bitcoin|blockchain/.test(hay)) return 'open-source-contributions';
   return 'creative-websites';
 }
 
@@ -306,7 +309,7 @@ export function buildSectionsWithGitHub(githubRepos = []) {
     }),
   }));
 
-  // Auto-fill any brand-new non-fork public GitHub repo into matching section's placeholder slot
+  // Auto-fill any brand-new non-fork public GitHub repo into matching section's open slot
   for (const r of validRepos) {
     const lower = r.name.toLowerCase();
     if (assignedNames.has(lower)) continue;

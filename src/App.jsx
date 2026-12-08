@@ -11,7 +11,7 @@ import {
   PROFILE,
 } from './data/portfolioData';
 
-const CACHE_KEY = 'lakshay_github_repos_v2';
+const CACHE_KEY = 'lakshay_github_repos_v3';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 function CardGlyph({ type, muted = false }) {
@@ -27,6 +27,52 @@ function CardGlyph({ type, muted = false }) {
         <circle cx="54" cy="164" r="9" fill="#7fd8e8" />
         <circle cx="218" cy="128" r="8" fill="#eef0f3" />
         <path d="M128 111L145 128L128 145L111 128Z" fill="#eef0f3" />
+      </svg>
+    );
+  }
+  if (type === 'pulse') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="21" stroke="currentColor" strokeWidth="2" strokeDasharray="3 4" />
+        <path
+          d="M11 33H20L25 20L31 44L37 26L41 33H53"
+          stroke="currentColor"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (type === 'mobile') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="20" y="10" width="24" height="44" rx="5" stroke="currentColor" strokeWidth="2.5" />
+        <line x1="28" y1="47" x2="36" y2="47" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M26 28C29 24 35 24 38 28M29 33C31 30.5 33 30.5 35 33" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (type === 'bitcoin') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="20" stroke="currentColor" strokeWidth="2.4" />
+        <path
+          d="M27 20V44M35 20V44M23 24H35.5C38.5 24 40.5 25.8 40.5 28.2C40.5 30.6 38.5 32 35.5 32H23M23 32H36.5C39.8 32 42 33.8 42 36.4C42 39 39.8 40.5 36.5 40.5H23"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (type === 'wave') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M10 32C16 20 22 20 28 32C34 44 40 44 46 32C49 26 52 24 55 24" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M10 42C16 32 22 32 28 42C34 52 40 52 46 42" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" />
+        <circle cx="32" cy="18" r="2.5" fill="currentColor" />
       </svg>
     );
   }
@@ -114,12 +160,12 @@ function CardGlyph({ type, muted = false }) {
 }
 
 export default function App() {
-  const [phase, setPhase] = useState('loading'); // 'loading' | 'ready'
+  const [phase, setPhase] = useState('loading');
   const [progress, setProgress] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [sections, setSections] = useState(() => buildSectionsWithGitHub(FALLBACK_REPOS));
   const [syncState, setSyncState] = useState('syncing');
-  const [displayPage, setDisplayPage] = useState(0); // 0 = Hero, 1..4 = Sections 1..4
+  const [displayPage, setDisplayPage] = useState(0);
   const [activeProject, setActiveProject] = useState(null);
   const [detailHudVisible, setDetailHudVisible] = useState(false);
 
@@ -216,7 +262,6 @@ export default function App() {
     st.target = clamped;
   }, []);
 
-  // Live GitHub sync on mount
   useEffect(() => {
     let cancelled = false;
 
@@ -265,7 +310,6 @@ export default function App() {
     };
   }, []);
 
-  // Initialize 132,000-dot WebGL scene
   useEffect(() => {
     let cancelled = false;
     const reducedMotion =
@@ -295,7 +339,6 @@ export default function App() {
         });
         sceneCtrlRef.current = ctrl;
 
-        // Pre-warm Section 0 ambient field silently
         setTimeout(() => {
           if (!cancelled) getTargetByKey('section:0');
         }, 600);
@@ -313,7 +356,6 @@ export default function App() {
     };
   }, [getTargetByKey]);
 
-  // Continuous 60fps morph loop handling Hero <-> Sections AND Section <-> Project Detail Wave
   useEffect(() => {
     let rafId = null;
     let lastMs = performance.now();
@@ -399,11 +441,10 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [phase, getTargetByKey]);
 
-  // Wheel, keyboard & touch scroll navigation
   useEffect(() => {
     const onWheel = (e) => {
       if (phase !== 'ready') return;
-      if (detailRef.current.active) return; // inside opened project detail view
+      if (detailRef.current.active) return;
       e.preventDefault();
       const st = scrollRef.current;
       const maxPage = Math.max(0, totalPagesRef.current - 1);
@@ -532,16 +573,36 @@ export default function App() {
         {PROFILE.monogram}
       </a>
 
-      {/* Page 0: Portrait Hero HUD */}
+      {/* Page 0 Hero HUD + Top Social Links */}
       {displayPage === 0 && !activeProject && (
-        <div className="morph-hud">
-          <h1 className="name">{PROFILE.name}</h1>
-          <p className="tagline">{PROFILE.tagline}</p>
-          <p className="hint">Move the light &middot; Scroll down</p>
-        </div>
+        <>
+          <nav className="hero-top-socials" aria-label="Social links">
+            <a href={PROFILE.instagramUrl} target="_blank" rel="noreferrer">
+              Instagram
+            </a>
+            <span aria-hidden="true">&middot;</span>
+            <a href={PROFILE.linkedinUrl} target="_blank" rel="noreferrer">
+              LinkedIn
+            </a>
+            <span aria-hidden="true">&middot;</span>
+            <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+            <span aria-hidden="true">&middot;</span>
+            <a href={PROFILE.xUrl} target="_blank" rel="noreferrer">
+              X
+            </a>
+          </nav>
+
+          <div className="morph-hud">
+            <h1 className="name">{PROFILE.name}</h1>
+            <p className="tagline">{PROFILE.tagline}</p>
+            <p className="hint">Move the light &middot; Scroll down</p>
+          </div>
+        </>
       )}
 
-      {/* Pages 1..4: Category Sections with 3 Vertical Template Cards Each */}
+      {/* Pages 1..4: Category Sections with 3 Vertical Project Cards Each */}
       {activeSection && !activeProject && (
         <section className="section-stage" aria-label={activeSection.title}>
           <header className="section-header">
@@ -557,14 +618,14 @@ export default function App() {
             <p className="section-subtitle">{activeSection.subtitle}</p>
           </header>
 
-          <div className="template-grid">
+          <div className="cards-grid">
             {activeSection.cards.map((card, i) => {
               const isComplete = card.status === 'complete';
               const isDown = card.status === 'down';
               return (
                 <article
                   key={card.slug}
-                  className={`template-card template-card--${card.status}`}
+                  className={`project-card project-card--${card.status}`}
                   role={isComplete ? 'button' : undefined}
                   tabIndex={isComplete ? 0 : undefined}
                   onClick={isComplete ? () => openProjectDetail(card, activeSectionIdx) : undefined}
@@ -606,9 +667,9 @@ export default function App() {
                     {isComplete ? (
                       <span className="card-cta">Form 3D Logo &rarr;</span>
                     ) : isDown ? (
-                      <span className="card-cta card-cta-down">Working on fixes</span>
+                      <span className="card-cta card-cta-down">Working on it</span>
                     ) : (
-                      <span className="card-cta card-cta-soon">Template slot</span>
+                      <span className="card-cta card-cta-soon">Coming Soon</span>
                     )}
                   </div>
                 </article>
@@ -672,6 +733,14 @@ export default function App() {
                 <span>&middot;</span>
                 <a href={PROFILE.instagramUrl} target="_blank" rel="noreferrer">
                   {PROFILE.instagramHandle}
+                </a>
+                <span>&middot;</span>
+                <a href={PROFILE.linkedinUrl} target="_blank" rel="noreferrer">
+                  LinkedIn
+                </a>
+                <span>&middot;</span>
+                <a href={PROFILE.xUrl} target="_blank" rel="noreferrer">
+                  X
                 </a>
               </span>
             </div>
