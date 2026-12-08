@@ -1,46 +1,140 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { streamAndBuildDots } from './webgl/buildDots';
 import { createDotPortraitScene } from './webgl/DotPortraitScene';
-import { buildRepoMorphTarget } from './webgl/buildMorphTargets';
-import { FALLBACK_REPOS, PROFILE } from './data/portfolioData';
+import {
+  buildProjectMorphTarget,
+  buildSectionAmbientTarget,
+} from './webgl/buildMorphTargets';
+import {
+  buildSectionsWithGitHub,
+  FALLBACK_REPOS,
+  PROFILE,
+} from './data/portfolioData';
 
-const CACHE_KEY = 'lakshay_github_repos_v1';
+const CACHE_KEY = 'lakshay_github_repos_v2';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-function normalizeRepos(rawList) {
-  return rawList
-    .filter(
-      (repo) =>
-        repo &&
-        !repo.fork &&
-        !repo.archived &&
-        repo.name &&
-        repo.name.toLowerCase() !== PROFILE.githubUsername.toLowerCase()
-    )
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-}
-
-function formatMonthYear(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+function CardGlyph({ type, muted = false }) {
+  const cls = `card-glyph${muted ? ' card-glyph-muted' : ''}`;
+  if (type === 'aetherroute') {
+    return (
+      <svg className={cls} viewBox="0 0 256 256" fill="none" aria-hidden="true">
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path d="M54 164C37 128 44 82 77 57C110 32 154 35 185 55C210 71 222 101 218 128" stroke="#eef0f3" strokeWidth="14" />
+          <path d="M218 128C221 160 204 191 174 207C145 223 111 219 86 203C69 192 58 177 54 164" stroke="#7fd8e8" strokeWidth="14" />
+          <path d="M76 88C95 61 127 54 153 67C179 80 191 106 181 132C172 159 144 177 118 167C99 160 91 142 99 126" stroke="#4fb7eb" strokeWidth="11" />
+        </g>
+        <circle cx="54" cy="164" r="9" fill="#7fd8e8" />
+        <circle cx="218" cy="128" r="8" fill="#eef0f3" />
+        <path d="M128 111L145 128L128 145L111 128Z" fill="#eef0f3" />
+      </svg>
+    );
+  }
+  if (type === 'threads-at') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path
+          d="M44 31c0-9.5-6.2-15.5-14.5-15.5-9.2 0-16 7-16 16.5s6.8 16.5 16.3 16.5c5 0 9.1-1.6 12-4.4"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38.5 31.5c0 4.8-3.4 8.2-7.8 8.2-4.2 0-7.2-3-7.2-7.4 0-4.6 3.2-7.8 7.6-7.8 4.2 0 7.4 3 7.4 7v2.4c0 3.2 2 5 4.4 5 2.5 0 4.6-2.3 4.6-6.8"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (type === 'instagram') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="13" y="13" width="38" height="38" rx="11" stroke="currentColor" strokeWidth="3.2" />
+        <circle cx="32" cy="32" r="9" stroke="currentColor" strokeWidth="3.2" />
+        <circle cx="43.5" cy="20.5" r="2.4" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (type === 'youtube') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="10" y="17" width="44" height="30" rx="8" stroke="currentColor" strokeWidth="2.8" strokeDasharray="4 3" />
+        <path d="M27 25.5L39.5 32L27 38.5V25.5Z" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === 'matrix') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        {[14, 28, 42].map((y) =>
+          [14, 28, 42].map((x) => (
+            <rect
+              key={`${x}-${y}`}
+              x={x}
+              y={y}
+              width="8"
+              height="8"
+              rx="1.5"
+              fill={x === 28 && y === 28 ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+          ))
+        )}
+      </svg>
+    );
+  }
+  if (type === 'portfolio') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <ellipse cx="32" cy="32" rx="20" ry="8.5" transform="rotate(-25 32 32)" stroke="currentColor" strokeWidth="2.4" />
+        <ellipse cx="32" cy="32" rx="20" ry="8.5" transform="rotate(35 32 32)" stroke="currentColor" strokeWidth="2.4" />
+        <circle cx="32" cy="32" r="4" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (type === 'oss') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="21" cy="20" r="4" stroke="currentColor" strokeWidth="2.4" />
+        <circle cx="21" cy="44" r="4" stroke="currentColor" strokeWidth="2.4" />
+        <circle cx="43" cy="32" r="4" stroke="currentColor" strokeWidth="2.4" />
+        <path d="M21 24V40M25 22C33 22 33 32 39 32" stroke="currentColor" strokeWidth="2.2" strokeDasharray="3 3" />
+      </svg>
+    );
+  }
+  return (
+    <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect x="15" y="15" width="34" height="34" rx="6" stroke="currentColor" strokeWidth="2.2" strokeDasharray="4 4" />
+      <circle cx="32" cy="32" r="3" fill="currentColor" opacity="0.6" />
+    </svg>
+  );
 }
 
 export default function App() {
   const [phase, setPhase] = useState('loading'); // 'loading' | 'ready'
   const [progress, setProgress] = useState(0);
   const [loadError, setLoadError] = useState(false);
-  const [repos, setRepos] = useState(() => normalizeRepos(FALLBACK_REPOS));
-  const [syncState, setSyncState] = useState('syncing'); // 'syncing' | 'live' | 'cached'
-  const [displayPage, setDisplayPage] = useState(0); // 0 = Portrait Hero, 1..N = Repo Pages
+  const [sections, setSections] = useState(() => buildSectionsWithGitHub(FALLBACK_REPOS));
+  const [syncState, setSyncState] = useState('syncing');
+  const [displayPage, setDisplayPage] = useState(0); // 0 = Hero, 1..4 = Sections 1..4
+  const [activeProject, setActiveProject] = useState(null);
+  const [detailHudVisible, setDetailHudVisible] = useState(false);
 
   const stageRef = useRef(null);
   const pageRef = useRef(null);
   const sceneCtrlRef = useRef(null);
   const morphCacheRef = useRef(new Map());
-  const reposRef = useRef(repos);
-  reposRef.current = repos;
+
+  const detailRef = useRef({
+    project: null,
+    sectionIdx: 0,
+    current: 0,
+    target: 0,
+    active: false,
+  });
 
   const scrollRef = useRef({
     current: 0,
@@ -52,7 +146,10 @@ export default function App() {
     lastRounded: 0,
   });
 
-  // Precompute 96 ring circle coordinates around radius 92
+  const totalPages = 1 + sections.length;
+  const totalPagesRef = useRef(totalPages);
+  totalPagesRef.current = totalPages;
+
   const ringCircles = useMemo(() => {
     return Array.from({ length: 96 }, (_, i) => {
       const angle = (i / 96) * Math.PI * 2 - Math.PI / 2;
@@ -64,25 +161,52 @@ export default function App() {
     });
   }, []);
 
-  // Lazy-build & cache 132,000-dot 3D sculpture + typography for any repo page
-  const getPageTarget = useCallback((pageIdx) => {
-    if (pageIdx <= 0) return null;
-    const list = reposRef.current;
-    const repo = list[pageIdx - 1];
-    if (!repo) return null;
-    const cacheKey = `${pageIdx}:${repo.name}`;
-    const existing = morphCacheRef.current.get(cacheKey);
+  const getTargetByKey = useCallback((key) => {
+    if (!key || key === 'hero') return null;
+    const existing = morphCacheRef.current.get(key);
     if (existing) return existing;
-    const built = buildRepoMorphTarget(repo, pageIdx, 132000);
-    morphCacheRef.current.set(cacheKey, built);
+
+    let built = null;
+    if (key.startsWith('section:')) {
+      const idx = Number(key.slice('section:'.length)) || 0;
+      built = buildSectionAmbientTarget(idx, 132000);
+    } else if (key.startsWith('project:')) {
+      const slug = key.slice('project:'.length);
+      const proj = detailRef.current.project?.slug === slug ? detailRef.current.project : null;
+      if (proj) built = buildProjectMorphTarget(proj, 132000);
+    }
+    if (built) morphCacheRef.current.set(key, built);
     return built;
   }, []);
 
-  const totalPages = 1 + repos.length;
-  const totalPagesRef = useRef(totalPages);
-  totalPagesRef.current = totalPages;
+  const openProjectDetail = useCallback(
+    (card, secIdx) => {
+      if (!card || card.status !== 'complete') return;
+      getTargetByKey(`section:${secIdx}`);
+      detailRef.current.project = card;
+      detailRef.current.sectionIdx = secIdx;
+      morphCacheRef.current.set(`project:${card.slug}`, buildProjectMorphTarget(card, 132000));
+      detailRef.current.active = true;
+      detailRef.current.target = 1;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      detailRef.current.current = reduced ? 1 : 0;
+      setDetailHudVisible(reduced);
+      setActiveProject({ ...card, sectionIdx: secIdx });
+    },
+    [getTargetByKey]
+  );
+
+  const closeProjectDetail = useCallback(() => {
+    if (!detailRef.current.active) return;
+    detailRef.current.target = 0;
+    setDetailHudVisible(false);
+  }, []);
 
   const jumpToPage = useCallback((idx) => {
+    if (detailRef.current.active) {
+      detailRef.current.target = 0;
+      setDetailHudVisible(false);
+    }
     const maxPage = Math.max(0, totalPagesRef.current - 1);
     const clamped = Math.max(0, Math.min(maxPage, idx));
     const st = scrollRef.current;
@@ -103,14 +227,14 @@ export default function App() {
           const parsed = JSON.parse(cachedRaw);
           if (parsed && Array.isArray(parsed.repos) && Date.now() - parsed.ts < CACHE_TTL_MS) {
             if (!cancelled) {
-              setRepos(normalizeRepos(parsed.repos));
+              setSections(buildSectionsWithGitHub(parsed.repos));
               setSyncState('live');
             }
             return;
           }
         }
       } catch {
-        // Ignore storage access errors
+        // Ignore storage errors
       }
 
       try {
@@ -118,24 +242,19 @@ export default function App() {
         const res = await fetch(url, { headers: { Accept: 'application/vnd.github+json' } });
         if (!res.ok) throw new Error(`GitHub API ${res.status}`);
         const data = await res.json();
-        if (!Array.isArray(data)) throw new Error('Invalid GitHub payload');
+        if (!Array.isArray(data)) throw new Error('Invalid payload');
 
-        const normalized = normalizeRepos(data);
         try {
-          sessionStorage.setItem(
-            CACHE_KEY,
-            JSON.stringify({ ts: Date.now(), repos: normalized })
-          );
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), repos: data }));
         } catch {
           // Ignore quota issues
         }
         if (!cancelled) {
-          morphCacheRef.current.clear();
-          setRepos(normalized);
+          setSections(buildSectionsWithGitHub(data));
           setSyncState('live');
         }
       } catch (err) {
-        console.warn('GitHub sync falling back to snapshot:', err);
+        console.warn('GitHub sync using fallback snapshot:', err);
         if (!cancelled) setSyncState('cached');
       }
     };
@@ -176,28 +295,25 @@ export default function App() {
         });
         sceneCtrlRef.current = ctrl;
 
-        // Warm up Repo Page 1 target asynchronously right after hero mounts
+        // Pre-warm Section 0 ambient field silently
         setTimeout(() => {
-          if (!cancelled && reposRef.current.length > 0) {
-            getPageTarget(1);
-          }
+          if (!cancelled) getTargetByKey('section:0');
         }, 600);
       } catch (err) {
-        console.error('Failed to initialize 132,000-dot portrait:', err);
+        console.error('Failed to initialize WebGL scene:', err);
         if (!cancelled) setLoadError(true);
       }
     };
 
     boot();
-
     return () => {
       cancelled = true;
       sceneCtrlRef.current?.destroy();
       sceneCtrlRef.current = null;
     };
-  }, [getPageTarget]);
+  }, [getTargetByKey]);
 
-  // Continuous 60fps morph scroll loop driving NaonTech wave dispersion
+  // Continuous 60fps morph loop handling Hero <-> Sections AND Section <-> Project Detail Wave
   useEffect(() => {
     let rafId = null;
     let lastMs = performance.now();
@@ -205,41 +321,74 @@ export default function App() {
     const step = (now) => {
       const dt = Math.min(0.05, (now - lastMs) * 0.001);
       lastMs = now;
+
+      const dRef = detailRef.current;
       const st = scrollRef.current;
-      const maxPage = Math.max(0, totalPagesRef.current - 1);
 
-      st.target = Math.max(0, Math.min(maxPage, st.target));
-      const diff = st.target - st.current;
-      if (Math.abs(diff) > 0.0004) {
-        st.current += diff * (1 - Math.exp(-dt * 3.0));
+      if (dRef.active) {
+        const dDiff = dRef.target - dRef.current;
+        if (Math.abs(dDiff) > 0.001) {
+          dRef.current += dDiff * (1 - Math.exp(-dt * 4.4));
+        } else {
+          dRef.current = dRef.target;
+        }
+
+        if (dRef.target === 1 && dRef.current > 0.55) {
+          setDetailHudVisible(true);
+        }
+
+        if (dRef.target === 0 && dRef.current <= 0.015) {
+          dRef.current = 0;
+          dRef.active = false;
+          dRef.project = null;
+          setActiveProject(null);
+          setDetailHudVisible(false);
+        } else if (sceneCtrlRef.current && phase === 'ready' && dRef.project) {
+          const secKey = `section:${dRef.sectionIdx}`;
+          const projKey = `project:${dRef.project.slug}`;
+          const dir = dRef.target >= 0.5 ? 1 : -1;
+          sceneCtrlRef.current.setTransition(secKey, projKey, dRef.current, dir, getTargetByKey);
+        }
+
+        if (pageRef.current) {
+          const secOpacity = Math.max(0, 1 - dRef.current * 4.2);
+          pageRef.current.style.setProperty('--hud-opacity', secOpacity.toFixed(3));
+        }
       } else {
-        st.current = st.target;
-      }
+        const maxPage = Math.max(0, totalPagesRef.current - 1);
+        st.target = Math.max(0, Math.min(maxPage, st.target));
+        const diff = st.target - st.current;
+        if (Math.abs(diff) > 0.0004) {
+          st.current += diff * (1 - Math.exp(-dt * 5.2));
+        } else {
+          st.current = st.target;
+        }
 
-      const cur = Math.max(0, Math.min(maxPage, st.current));
-      const pageA = Math.min(maxPage, Math.floor(cur));
-      const pageB = Math.min(maxPage, pageA + 1);
-      const morphT = cur - pageA;
+        const cur = Math.max(0, Math.min(maxPage, st.current));
+        const pageA = Math.min(maxPage, Math.floor(cur));
+        const pageB = Math.min(maxPage, pageA + 1);
+        const morphT = cur - pageA;
 
-      if (sceneCtrlRef.current && phase === 'ready') {
-        sceneCtrlRef.current.setTransition(pageA, pageB, morphT, st.dir, getPageTarget);
-      }
+        if (sceneCtrlRef.current && phase === 'ready') {
+          const keyA = pageA === 0 ? 'hero' : `section:${pageA - 1}`;
+          const keyB = pageB === 0 ? 'hero' : `section:${pageB - 1}`;
+          sceneCtrlRef.current.setTransition(keyA, keyB, morphT, st.dir, getTargetByKey);
+        }
 
-      // Compute clean HUD visibility: fades smoothly out mid-wave when morphing between pages
-      const nearest = Math.round(cur);
-      const distFromPage = Math.abs(cur - nearest);
-      const pageHudOpacity = Math.max(0, 1 - distFromPage * 3.1);
+        const nearest = Math.round(cur);
+        const distFromPage = Math.abs(cur - nearest);
+        const pageHudOpacity = Math.max(0, 1 - distFromPage * 3.1);
 
-      if (pageRef.current) {
-        pageRef.current.style.setProperty('--hud-opacity', pageHudOpacity.toFixed(3));
-      }
+        if (pageRef.current) {
+          pageRef.current.style.setProperty('--hud-opacity', pageHudOpacity.toFixed(3));
+        }
 
-      if (nearest !== st.lastRounded) {
-        st.lastRounded = nearest;
-        setDisplayPage(nearest);
-        // Pre-warm next page silently
-        if (nearest + 1 < totalPagesRef.current) {
-          getPageTarget(nearest + 1);
+        if (nearest !== st.lastRounded) {
+          st.lastRounded = nearest;
+          setDisplayPage(nearest);
+          if (nearest > 0 && nearest < totalPagesRef.current) {
+            getTargetByKey(`section:${nearest - 1}`);
+          }
         }
       }
 
@@ -248,12 +397,13 @@ export default function App() {
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [phase, getPageTarget]);
+  }, [phase, getTargetByKey]);
 
-  // Vertical wheel, keyboard & touch scroll -> commands dots to disperse & reform
+  // Wheel, keyboard & touch scroll navigation
   useEffect(() => {
     const onWheel = (e) => {
       if (phase !== 'ready') return;
+      if (detailRef.current.active) return; // inside opened project detail view
       e.preventDefault();
       const st = scrollRef.current;
       const maxPage = Math.max(0, totalPagesRef.current - 1);
@@ -278,6 +428,11 @@ export default function App() {
 
     const onKeyDown = (e) => {
       if (phase !== 'ready') return;
+      if (e.key === 'Escape' && detailRef.current.active) {
+        closeProjectDetail();
+        return;
+      }
+      if (detailRef.current.active) return;
       const st = scrollRef.current;
       if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -295,10 +450,11 @@ export default function App() {
 
     const onTouchEnd = (e) => {
       if (phase !== 'ready' || e.changedTouches.length !== 1) return;
+      if (detailRef.current.active) return;
       const dy = e.changedTouches[0].clientY - scrollRef.current.touchStartY;
       const cur = Math.round(scrollRef.current.target);
-      if (dy < -42) jumpToPage(cur + 1);
-      else if (dy > 42) jumpToPage(cur - 1);
+      if (dy < -48) jumpToPage(cur + 1);
+      else if (dy > 48) jumpToPage(cur - 1);
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -312,7 +468,7 @@ export default function App() {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
     };
-  }, [phase, jumpToPage]);
+  }, [phase, jumpToPage, closeProjectDetail]);
 
   const pctInt = Math.round(progress * 100);
   const counterText = loadError
@@ -320,13 +476,11 @@ export default function App() {
     : String(Math.min(100, Math.max(0, pctInt))).padStart(3, '0');
   const labelText = loadError ? 'Refresh to try again' : '132,000 dots';
 
-  const currentRepo = displayPage > 0 ? repos[displayPage - 1] : null;
-  const cleanHome =
-    currentRepo &&
-    currentRepo.homepage &&
-    currentRepo.homepage.trim() &&
-    currentRepo.homepage.trim() !== currentRepo.html_url
-      ? currentRepo.homepage.trim()
+  const activeSectionIdx = displayPage > 0 ? displayPage - 1 : -1;
+  const activeSection = activeSectionIdx >= 0 ? sections[activeSectionIdx] : null;
+  const detailSection =
+    activeProject && typeof activeProject.sectionIdx === 'number'
+      ? sections[activeProject.sectionIdx]
       : null;
 
   return (
@@ -334,7 +488,7 @@ export default function App() {
       ref={pageRef}
       className="page"
       data-phase={phase}
-      data-page={displayPage === 0 ? 'hero' : 'repo'}
+      data-page={activeProject ? 'detail' : displayPage === 0 ? 'hero' : 'section'}
     >
       <div className="stage" ref={stageRef} aria-hidden="true" />
 
@@ -364,12 +518,22 @@ export default function App() {
       </div>
 
       {/* Persistent minimal top-left reload mark */}
-      <a className="logo" href="./" aria-label="Reload Lakshay home">
+      <a
+        className="logo"
+        href="./"
+        onClick={(e) => {
+          if (displayPage > 0 || activeProject) {
+            e.preventDefault();
+            jumpToPage(0);
+          }
+        }}
+        aria-label="Back to Lakshay portrait home"
+      >
         {PROFILE.monogram}
       </a>
 
       {/* Page 0: Portrait Hero HUD */}
-      {displayPage === 0 && (
+      {displayPage === 0 && !activeProject && (
         <div className="morph-hud">
           <h1 className="name">{PROFILE.name}</h1>
           <p className="tagline">{PROFILE.tagline}</p>
@@ -377,67 +541,147 @@ export default function App() {
         </div>
       )}
 
-      {/* Pages 1..N: Single Repo Info HUD */}
-      {currentRepo && (
-        <section className="repo-hud" aria-label={`Repository ${currentRepo.name}`}>
-          <div className="repo-hud-eyebrow">
-            <span className="status-dot" data-state={syncState} aria-hidden="true" />
-            <span>
-              {String(displayPage).padStart(2, '0')} / {String(repos.length).padStart(2, '0')}
-              {' \u00b7 '}
-              {formatMonthYear(currentRepo.created_at)}
-              {' \u00b7 '}
-              {syncState === 'live' ? 'LIVE GITHUB SYNC' : 'GITHUB REPO'}
-            </span>
-          </div>
+      {/* Pages 1..4: Category Sections with 3 Vertical Template Cards Each */}
+      {activeSection && !activeProject && (
+        <section className="section-stage" aria-label={activeSection.title}>
+          <header className="section-header">
+            <div className="section-eyebrow">
+              <span className="status-dot" data-state={syncState} aria-hidden="true" />
+              <span>
+                SECTION {activeSection.index} / 0{sections.length}
+                {' \u00b7 '}
+                {syncState === 'live' ? 'LIVE GITHUB SYNC' : 'PORTFOLIO'}
+              </span>
+            </div>
+            <h2 className="section-title">{activeSection.title}</h2>
+            <p className="section-subtitle">{activeSection.subtitle}</p>
+          </header>
 
-          <div className="repo-hud-title-row">
-            <h2 className="repo-hud-title">{currentRepo.name}</h2>
-            {currentRepo.language && <span className="repo-lang">{currentRepo.language}</span>}
-            {currentRepo.stargazers_count > 0 && (
-              <span className="repo-stars">{'\u2605'} {currentRepo.stargazers_count}</span>
-            )}
-          </div>
+          <div className="template-grid">
+            {activeSection.cards.map((card, i) => {
+              const isComplete = card.status === 'complete';
+              const isDown = card.status === 'down';
+              return (
+                <article
+                  key={card.slug}
+                  className={`template-card template-card--${card.status}`}
+                  role={isComplete ? 'button' : undefined}
+                  tabIndex={isComplete ? 0 : undefined}
+                  onClick={isComplete ? () => openProjectDetail(card, activeSectionIdx) : undefined}
+                  onKeyDown={
+                    isComplete
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openProjectDetail(card, activeSectionIdx);
+                          }
+                        }
+                      : undefined
+                  }
+                  aria-label={
+                    isComplete
+                      ? `Open ${card.title} 3D view`
+                      : `${card.title} (${card.statusText})`
+                  }
+                >
+                  <div className="card-top-bar">
+                    <span className="card-slot">0{i + 1}</span>
+                    <span className="card-badge" data-status={card.status}>
+                      <span className="card-badge-dot" aria-hidden="true" />
+                      {card.statusText}
+                    </span>
+                  </div>
 
-          <p className="repo-hud-desc">
-            {currentRepo.description || 'Open-source repository synced automatically from GitHub.'}
-          </p>
+                  <div className="card-glyph-wrap">
+                    <CardGlyph type={card.logoType} muted={!isComplete} />
+                  </div>
 
-          <div className="repo-hud-actions">
-            {cleanHome && (
-              <a
-                href={cleanHome}
-                target="_blank"
-                rel="noreferrer"
-                className="repo-link repo-link-live"
-              >
-                Live &nearr;
-              </a>
-            )}
-            <a
-              href={currentRepo.html_url}
-              target="_blank"
-              rel="noreferrer"
-              className="repo-link"
-            >
-              Code &rarr;
-            </a>
-            <span className="repo-hud-socials">
-              <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer">
-                @{PROFILE.githubUsername}
-              </a>
-              <span>&middot;</span>
-              <a href={PROFILE.instagramUrl} target="_blank" rel="noreferrer">
-                {PROFILE.instagramHandle}
-              </a>
-            </span>
+                  <div className="card-body">
+                    <h3 className="card-title">{card.title}</h3>
+                    <p className="card-desc">{card.shortDesc}</p>
+                  </div>
+
+                  <div className="card-footer">
+                    <span className="card-lang">{card.language || 'Project'}</span>
+                    {isComplete ? (
+                      <span className="card-cta">Form 3D Logo &rarr;</span>
+                    ) : isDown ? (
+                      <span className="card-cta card-cta-down">Working on fixes</span>
+                    ) : (
+                      <span className="card-cta card-cta-soon">Template slot</span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
 
-      {/* Vertical Page Progress Rail */}
-      {phase === 'ready' && (
-        <nav className="page-rail" aria-label="Scroll pages">
+      {/* Clicked Project Detail View: 132k Dot Logo Above + Project Description Downward */}
+      {activeProject && (
+        <section
+          className={`project-detail-overlay${detailHudVisible ? ' is-visible' : ''}`}
+          aria-label={`${activeProject.title} project details`}
+        >
+          <button
+            type="button"
+            className="detail-back-btn"
+            onClick={closeProjectDetail}
+          >
+            &larr; Back to {detailSection ? detailSection.title : 'Section'}
+          </button>
+
+          <div className="project-detail-downward">
+            <div className="detail-eyebrow">
+              <span>{detailSection?.index || '01'} &middot; {detailSection?.title}</span>
+              {activeProject.language && <span className="repo-lang">{activeProject.language}</span>}
+              {activeProject.stargazers_count > 0 && (
+                <span className="repo-stars">{'\u2605'} {activeProject.stargazers_count}</span>
+              )}
+            </div>
+
+            <h2 className="detail-title">{activeProject.title}</h2>
+            <p className="detail-desc">{activeProject.fullDesc}</p>
+
+            <div className="detail-actions">
+              {activeProject.homepage && (
+                <a
+                  href={activeProject.homepage}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="repo-link repo-link-live"
+                >
+                  Live &nearr;
+                </a>
+              )}
+              {activeProject.html_url && (
+                <a
+                  href={activeProject.html_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="repo-link"
+                >
+                  Code &rarr;
+                </a>
+              )}
+              <span className="repo-hud-socials">
+                <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer">
+                  @{PROFILE.githubUsername}
+                </a>
+                <span>&middot;</span>
+                <a href={PROFILE.instagramUrl} target="_blank" rel="noreferrer">
+                  {PROFILE.instagramHandle}
+                </a>
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Vertical Page Indicator Rail (00 Hero + 01..04 Sections) */}
+      {phase === 'ready' && !activeProject && (
+        <nav className="page-rail" aria-label="Portfolio sections">
           <button
             type="button"
             className="rail-item"
@@ -449,19 +693,19 @@ export default function App() {
             <span className="rail-label">00</span>
             <span className="rail-dot" />
           </button>
-          {repos.map((r, i) => {
+          {sections.map((sec, i) => {
             const idx = i + 1;
             return (
               <button
-                key={r.id || r.name}
+                key={sec.id}
                 type="button"
                 className="rail-item"
                 data-active={displayPage === idx ? 'true' : undefined}
                 onClick={() => jumpToPage(idx)}
-                title={r.name}
-                aria-label={`${r.name} repository`}
+                title={sec.title}
+                aria-label={`${sec.title} section`}
               >
-                <span className="rail-label">{String(idx).padStart(2, '0')}</span>
+                <span className="rail-label">{sec.index}</span>
                 <span className="rail-dot" />
               </button>
             );

@@ -8,9 +8,6 @@ export const PROFILE = {
   instagramHandle: '@sarcasticlakshay',
 };
 
-// Static fallback snapshot of public Lakshay-exec repositories (chronological by creation date).
-// At runtime, GitHubPortfolio fetches live from api.github.com/users/Lakshay-exec/repos
-// so every newly created repository automatically appends downward in this list.
 export const FALLBACK_REPOS = [
   {
     id: 'fallback-aetherroute',
@@ -28,7 +25,7 @@ export const FALLBACK_REPOS = [
     id: 'fallback-chrono-matrix',
     name: 'chrono-matrix',
     description: 'Minimalist monochrome habit tracking & compounding discipline architecture.',
-    language: 'TypeScript',
+    language: 'HTML',
     stargazers_count: 1,
     homepage: 'https://chrono-matrix-nine.vercel.app/',
     html_url: 'https://github.com/Lakshay-exec/chrono-matrix',
@@ -45,7 +42,7 @@ export const FALLBACK_REPOS = [
     homepage: '',
     html_url: 'https://github.com/Lakshay-exec/Threads-Bot',
     created_at: '2026-11-14T16:08:56Z',
-    pushed_at: '2026-11-26T16:22:29Z',
+    pushed_at: '2026-12-04T16:33:00Z',
     fork: false,
   },
   {
@@ -57,19 +54,285 @@ export const FALLBACK_REPOS = [
     homepage: '',
     html_url: 'https://github.com/Lakshay-exec/social-media-agent',
     created_at: '2026-11-14T18:52:45Z',
-    pushed_at: '2026-12-03T06:28:49Z',
+    pushed_at: '2026-12-04T16:33:00Z',
     fork: false,
   },
   {
     id: 'fallback-portfolio',
     name: 'Lakshay-exec.github.io',
-    description: 'Personal Developer Portfolio',
+    description: 'Personal Developer Portfolio built with 132,000 interactive WebGL dots.',
     language: 'JavaScript',
     stargazers_count: 0,
     homepage: 'https://lakshay-exec.github.io',
     html_url: 'https://github.com/Lakshay-exec/Lakshay-exec.github.io',
     created_at: '2026-12-02T06:59:52Z',
-    pushed_at: '2026-12-03T09:54:18Z',
+    pushed_at: '2026-12-04T10:00:00Z',
     fork: false,
   },
 ];
+
+// 4 curated portfolio sections, each rendered with 3 vertical template cards.
+export const BASE_SECTIONS = [
+  {
+    id: 'social-media-automations',
+    index: '01',
+    title: 'Social Media Automations',
+    subtitle: 'Autonomous content research, generation & engagement engines.',
+    cards: [
+      {
+        slug: 'threads-automator',
+        repoName: 'Threads-Bot',
+        title: 'Threads Automator',
+        shortDesc: 'Autonomous Meta Threads AI agent researching live gaming & anime trends, generating punchy posts, and replying every 4 hours.',
+        fullDesc: 'Independent Meta Threads automation mind powered by Google GenAI and serverless GitHub Actions. Researches real-time gaming updates, attaches verified media, publishes on an automated 4-hour cadence, and manages comment replies cleanly.',
+        status: 'complete',
+        statusText: 'Complete · Live',
+        logoType: 'threads-at',
+        language: 'Python',
+        html_url: 'https://github.com/Lakshay-exec/Threads-Bot',
+        homepage: '',
+      },
+      {
+        slug: 'instagram-automation',
+        repoName: 'social-media-agent',
+        title: 'Instagram Automation',
+        shortDesc: 'Currently down due to Meta API & engagement bugs — actively debugging and rebuilding.',
+        fullDesc: 'Automated Instagram comment liker and AI peer commenter. Currently paused while resolving Meta Graph API authorization and engagement token issues.',
+        status: 'down',
+        statusText: 'Currently Down · Fixing Bugs',
+        logoType: 'instagram',
+        language: 'Python',
+        html_url: 'https://github.com/Lakshay-exec/social-media-agent',
+        homepage: '',
+      },
+      {
+        slug: 'youtube-automation',
+        repoName: null,
+        title: 'YouTube Automation',
+        shortDesc: 'Automated topic discovery, metadata optimization, and upload pipeline — coming soon.',
+        fullDesc: 'End-to-end YouTube Shorts & channel automation workflow — currently in development.',
+        status: 'coming-soon',
+        statusText: 'Coming Soon',
+        logoType: 'youtube',
+        language: 'Planned',
+        html_url: '',
+        homepage: '',
+      },
+    ],
+  },
+  {
+    id: 'creative-websites',
+    index: '02',
+    title: 'Creative Websites',
+    subtitle: 'Interactive WebGL interfaces, motion systems & monochrome web apps.',
+    cards: [
+      {
+        slug: 'chrono-matrix',
+        repoName: 'chrono-matrix',
+        title: 'Chrono Matrix',
+        shortDesc: 'Minimalist monochrome habit tracking & compounding discipline architecture.',
+        fullDesc: 'Minimalist monochrome habit-tracking interface engineered around daily consistency streaks, matrix grids, and zero-clutter discipline architecture.',
+        status: 'complete',
+        statusText: 'Complete · Live',
+        logoType: 'matrix',
+        language: 'HTML / TS',
+        html_url: 'https://github.com/Lakshay-exec/chrono-matrix',
+        homepage: 'https://chrono-matrix-nine.vercel.app/',
+      },
+      {
+        slug: 'dot-portfolio',
+        repoName: 'Lakshay-exec.github.io',
+        title: '3D Dot Portfolio',
+        shortDesc: 'Interactive 132,000-dot WebGL bust and traveling wave morphing architecture.',
+        fullDesc: 'Custom React + Three.js GLSL shader portfolio transforming a 132,000-point 3D sculpture into project logos and typography via traveling dispersion waves.',
+        status: 'complete',
+        statusText: 'Complete · Live',
+        logoType: 'portfolio',
+        language: 'JavaScript',
+        html_url: 'https://github.com/Lakshay-exec/Lakshay-exec.github.io',
+        homepage: 'https://lakshay-exec.github.io',
+      },
+      {
+        slug: 'creative-web-slot-3',
+        repoName: null,
+        title: 'Web Experiment 03',
+        shortDesc: 'Next interactive shader & editorial web experience — coming soon.',
+        fullDesc: 'Reserved showcase template for the next creative web build.',
+        status: 'coming-soon',
+        statusText: 'Coming Soon',
+        logoType: 'placeholder',
+        language: 'Template',
+        html_url: '',
+        homepage: '',
+      },
+    ],
+  },
+  {
+    id: 'open-source-contributions',
+    index: '03',
+    title: 'Open Source Contributions',
+    subtitle: 'Public PRs, developer tooling fixes & community ecosystem work.',
+    cards: [
+      {
+        slug: 'oss-slot-1',
+        repoName: null,
+        title: 'Tooling & PRs',
+        shortDesc: 'Community pull requests and open developer utilities — coming soon.',
+        fullDesc: 'Open-source contributions slot.',
+        status: 'coming-soon',
+        statusText: 'Coming Soon',
+        logoType: 'oss',
+        language: 'Template',
+        html_url: '',
+        homepage: '',
+      },
+      {
+        slug: 'oss-slot-2',
+        repoName: null,
+        title: 'SDK Integrations',
+        shortDesc: 'Shared libraries and open automation templates — coming soon.',
+        fullDesc: 'Open-source contributions slot.',
+        status: 'coming-soon',
+        statusText: 'Coming Soon',
+        logoType: 'oss',
+        language: 'Template',
+        html_url: '',
+        homepage: '',
+      },
+      {
+        slug: 'oss-slot-3',
+        repoName: null,
+        title: 'Community Builds',
+        shortDesc: 'Reserved template for upcoming collaborative open-source releases.',
+        fullDesc: 'Open-source contributions slot.',
+        status: 'coming-soon',
+        statusText: 'Coming Soon',
+        logoType: 'oss',
+        language: 'Template',
+        html_url: '',
+        homepage: '',
+      },
+    ],
+  },
+  {
+    id: 'network-utility',
+    index: '04',
+    title: 'Network Utility',
+    subtitle: 'Low-level routing, split-tunneling & system network control tools.',
+    cards: [
+      {
+        slug: 'aetherroute',
+        repoName: 'AetherRoute',
+        title: 'AetherRoute',
+        shortDesc: 'Universal dual-interface split-tunneling utility for selective Windows traffic routing.',
+        fullDesc: 'Universal dual-interface split-tunneling utility built to route specific applications across separate network adapters seamlessly via clean Windows routing control.',
+        status: 'complete',
+        statusText: 'Complete · Live',
+        logoType: 'aetherroute',
+        language: 'PowerShell',
+        html_url: 'https://github.com/Lakshay-exec/AetherRoute',
+        homepage: 'https://github.com/Lakshay-exec/AetherRoute/releases/latest',
+      },
+      {
+        slug: 'network-slot-2',
+        repoName: null,
+        title: 'Route Diagnostics',
+        shortDesc: 'Adapter latency & packet path inspector — coming soon.',
+        fullDesc: 'Reserved template for upcoming network utility.',
+        status: 'coming-soon',
+        statusText: 'Coming Soon',
+        logoType: 'placeholder',
+        language: 'Template',
+        html_url: '',
+        homepage: '',
+      },
+      {
+        slug: 'network-slot-3',
+        repoName: null,
+        title: 'Tunnel Guard',
+        shortDesc: 'Automated interface failover & rule daemon — coming soon.',
+        fullDesc: 'Reserved template for upcoming network utility.',
+        status: 'coming-soon',
+        statusText: 'Coming Soon',
+        logoType: 'placeholder',
+        language: 'Template',
+        html_url: '',
+        homepage: '',
+      },
+    ],
+  },
+];
+
+function classifySectionId(repo) {
+  const hay = `${repo.name || ''} ${repo.description || ''} ${repo.language || ''}`.toLowerCase();
+  if (/threads|insta|social|youtube|bot|tweet|tiktok/.test(hay)) return 'social-media-automations';
+  if (/route|tunnel|vpn|network|dns|packet|net|powershell/.test(hay)) return 'network-utility';
+  if (repo.fork) return 'open-source-contributions';
+  return 'creative-websites';
+}
+
+export function buildSectionsWithGitHub(githubRepos = []) {
+  const byName = new Map();
+  const excluded = new Set(['lakshay-exec', 'ok']);
+  const validRepos = (Array.isArray(githubRepos) ? githubRepos : []).filter(
+    (r) => r && r.name && !r.archived && !excluded.has(r.name.toLowerCase())
+  );
+  for (const r of validRepos) {
+    byName.set(r.name.toLowerCase(), r);
+  }
+
+  const assignedNames = new Set();
+  const sections = BASE_SECTIONS.map((sec) => ({
+    ...sec,
+    cards: sec.cards.map((card) => {
+      if (!card.repoName) return { ...card };
+      const gh = byName.get(card.repoName.toLowerCase());
+      assignedNames.add(card.repoName.toLowerCase());
+      if (!gh) return { ...card };
+      return {
+        ...card,
+        fullDesc: gh.description || card.fullDesc,
+        shortDesc: card.status === 'down' ? card.shortDesc : (gh.description || card.shortDesc),
+        language: gh.language || card.language,
+        stargazers_count: gh.stargazers_count ?? 0,
+        html_url: gh.html_url || card.html_url,
+        homepage:
+          gh.homepage && gh.homepage.trim() && gh.homepage.trim() !== gh.html_url
+            ? gh.homepage.trim()
+            : card.homepage,
+        created_at: gh.created_at || '',
+        pushed_at: gh.pushed_at || '',
+      };
+    }),
+  }));
+
+  // Auto-fill any brand-new non-fork public GitHub repo into matching section's placeholder slot
+  for (const r of validRepos) {
+    const lower = r.name.toLowerCase();
+    if (assignedNames.has(lower)) continue;
+    const secId = classifySectionId(r);
+    const sec = sections.find((s) => s.id === secId);
+    if (!sec) continue;
+    const openIdx = sec.cards.findIndex((c) => c.status === 'coming-soon' && !c.repoName);
+    if (openIdx !== -1) {
+      sec.cards[openIdx] = {
+        slug: `gh-${lower.replace(/[^a-z0-9]+/g, '-')}`,
+        repoName: r.name,
+        title: r.name,
+        shortDesc: r.description || 'Repository synced automatically from GitHub.',
+        fullDesc: r.description || 'Open-source repository synced automatically from GitHub.',
+        status: 'complete',
+        statusText: 'Complete · Live',
+        logoType: secId === 'network-utility' ? 'aetherroute' : secId === 'social-media-automations' ? 'threads-at' : 'portfolio',
+        language: r.language || 'GitHub',
+        stargazers_count: r.stargazers_count ?? 0,
+        html_url: r.html_url,
+        homepage: r.homepage || '',
+        created_at: r.created_at || '',
+      };
+      assignedNames.add(lower);
+    }
+  }
+
+  return sections;
+}

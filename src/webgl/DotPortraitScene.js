@@ -16,6 +16,8 @@ const BUST_VERT = `
   uniform float uMorphDir;
   uniform float uIsRepoA;
   uniform float uIsRepoB;
+  uniform float uDimA;
+  uniform float uDimB;
   uniform float uSize;
   uniform float uGlint;
   uniform float uShine;
@@ -63,12 +65,13 @@ const BUST_VERT = `
     vec3 homeNorm = normalize(mix(normalize(aNormal), normalize(aTargetNormal), wEase));
     float activePart = mix(aPart, aTargetPart, step(0.5, wEase));
     float activeRepo = mix(uIsRepoA, uIsRepoB, wEase);
+    float activeDim = mix(uDimA, uDimB, wEase);
 
-    // 1. Pivot rotation (head look on Page 0; gentle 3D tilt & ambient float on Repo Pages)
+    // 1. Pivot rotation (head look on Hero; centered gentle 3D tilt on Project Logos)
     float head = mix(smoothstep(-1.3, -0.6, homePos.y), 0.72, activeRepo);
     float repoYaw = activeRepo * sin(uTime * 0.35) * 0.14;
     mat3 turn = rotY(uHead.x * (0.25 + 0.75 * head) + repoYaw) * rotX(uHead.y * head);
-    vec3 pivot = mix(vec3(0.0, -1.0, 0.0), vec3(0.18, 0.0, 0.0), activeRepo);
+    vec3 pivot = mix(vec3(0.0, -1.0, 0.0), vec3(0.0, 0.42, 0.0), activeRepo);
     vec3 turnedHome = pivot + turn * (homePos - pivot);
     vec3 turnedNorm = normalize(turn * homeNorm);
 
@@ -131,6 +134,7 @@ const BUST_VERT = `
       b = mix(1.65, 1.25, activeRepo) + lit * 0.85;
     }
     b *= 0.7 + r2 * 0.5;
+    b *= activeDim;
     b += waveCrest * 0.85;
 
     // 8. Glint across fringe, meme glasses & repo text/accents (parts 2-5)
@@ -300,6 +304,8 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
     uMorphDir: { value: 1 },
     uIsRepoA: { value: 0 },
     uIsRepoB: { value: 0 },
+    uDimA: { value: 1 },
+    uDimB: { value: 1 },
     uSize: { value: 20.5 * dpr },
     uGlint: { value: -9 },
     uShine: { value: 99 },
@@ -548,13 +554,16 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
 
   rafId = requestAnimationFrame(animate);
 
-  let activePairA = 0;
-  let activePairB = 0;
+  let activeKeyA = 'hero';
+  let activeKeyB = 'hero';
 
-  const setTransition = (pageA, pageB, morphT, dir, getPageTarget) => {
-    if (pageA !== activePairA || pageB !== activePairB) {
-      const targetA = pageA === 0 ? { positions: basePos, normals: baseNorm, parts: basePart } : getPageTarget(pageA);
-      const targetB = pageB === 0 ? { positions: basePos, normals: baseNorm, parts: basePart } : getPageTarget(pageB);
+  const getDimForKey = (k) => (typeof k === 'string' && k.startsWith('section:') ? 0.22 : 1.0);
+  const getIsRepoForKey = (k) => (k && k !== 'hero' ? 1.0 : 0.0);
+
+  const setTransition = (keyA, keyB, morphT, dir, getTargetByKey) => {
+    if (keyA !== activeKeyA || keyB !== activeKeyB) {
+      const targetA = keyA === 'hero' ? { positions: basePos, normals: baseNorm, parts: basePart } : getTargetByKey(keyA);
+      const targetB = keyB === 'hero' ? { positions: basePos, normals: baseNorm, parts: basePart } : getTargetByKey(keyB);
 
       if (targetA && targetB) {
         const posAttr = geo.getAttribute('position');
@@ -575,15 +584,17 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
         targetNormAttr.needsUpdate = true;
         targetPartAttr.needsUpdate = true;
 
-        activePairA = pageA;
-        activePairB = pageB;
+        activeKeyA = keyA;
+        activeKeyB = keyB;
       }
     }
 
     bustUniforms.uMorph.value = morphT;
     bustUniforms.uMorphDir.value = dir >= 0 ? 1 : -1;
-    bustUniforms.uIsRepoA.value = pageA > 0 ? 1 : 0;
-    bustUniforms.uIsRepoB.value = pageB > 0 ? 1 : 0;
+    bustUniforms.uIsRepoA.value = getIsRepoForKey(keyA);
+    bustUniforms.uIsRepoB.value = getIsRepoForKey(keyB);
+    bustUniforms.uDimA.value = getDimForKey(keyA);
+    bustUniforms.uDimB.value = getDimForKey(keyB);
   };
 
   const destroy = () => {
