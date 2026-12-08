@@ -652,7 +652,7 @@ export default function App() {
                   rel="noreferrer"
                   className="repo-link repo-link-live"
                 >
-                  Live &nearr;
+                  Live {'\u2197'}
                 </a>
               )}
               {activeProject.html_url && (
