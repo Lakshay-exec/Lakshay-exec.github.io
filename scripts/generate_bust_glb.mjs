@@ -126,14 +126,18 @@ function bustSDF(x, y, z) {
   head = smin(head, noseAla, 0.012);
   head = smin(head, noseSeptum, 0.010);
 
-  // Lips & Mentolabial Sulcus
-  const upperLip = sdEllipsoid(x, y, z, 0.0, 0.186, 0.252, 0.044, 0.014, 0.022);
-  const lowerLip = sdEllipsoid(x, y, z, 0.0, 0.164, 0.246, 0.039, 0.015, 0.022);
-  const lipPart = sdEllipsoid(x, y, z, 0.0, 0.175, 0.270, 0.044, 0.0055, 0.012);
-  const mentoDip = sdEllipsoid(x, y, z, 0.0, 0.136, 0.250, 0.046, 0.014, 0.022);
-  head = smin(head, upperLip, 0.012);
-  head = smin(head, lowerLip, 0.012);
-  head = smax(head, -lipPart, 0.008);
+  // Natural Curved Simple Smile & Subtle Mentolabial Sulcus (follows face curvature, zero cone bulge)
+  const smileY = y - 2.8 * x * x;
+  const smileZ = z + 2.5 * x * x;
+  const upperLip = sdEllipsoid(x, smileY, smileZ, 0.0, 0.181, 0.226, 0.054, 0.009, 0.011);
+  const lowerLip = sdEllipsoid(x, smileY, smileZ, 0.0, 0.165, 0.223, 0.048, 0.010, 0.011);
+  const smileCrease = sdEllipsoid(x, smileY, smileZ, 0.0, 0.173, 0.237, 0.056, 0.0045, 0.014);
+  const smileCorner = sdEllipsoid(ax, y, z, 0.056, 0.182, 0.219, 0.011, 0.009, 0.012);
+  const mentoDip = sdEllipsoid(x, y, z, 0.0, 0.138, 0.229, 0.042, 0.011, 0.016);
+  head = smin(head, upperLip, 0.014);
+  head = smin(head, lowerLip, 0.014);
+  head = smax(head, -smileCrease, 0.007);
+  head = smax(head, -smileCorner, 0.008);
   head = smax(head, -mentoDip, 0.012);
 
   // Anatomically Visible Sculpted Ears seated cleanly alongside lean cheeks
