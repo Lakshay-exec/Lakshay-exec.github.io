@@ -570,7 +570,7 @@ export default function App() {
         }}
         aria-label="Back to Lakshay portrait home"
       >
-        {PROFILE.monogram}
+        LX<span className="logo-dot">.</span>
       </a>
 
       {/* Page 0 Hero HUD + Top Social Links */}
@@ -595,9 +595,19 @@ export default function App() {
           </nav>
 
           <div className="morph-hud">
-            <h1 className="name">{PROFILE.name}</h1>
-            <p className="tagline">{PROFILE.tagline}</p>
-            <p className="hint">Move the light &middot; Scroll down</p>
+            <div className="hero-identity">
+              <span className="hero-eyebrow">
+                <span className="hero-pulse-dot" aria-hidden="true" />
+                SYSTEMS &middot; AUTOMATION &middot; WEBGL
+              </span>
+              <h1 className="name">{PROFILE.name}</h1>
+              <p className="tagline">{PROFILE.tagline}</p>
+            </div>
+            <div className="hero-telemetry" aria-hidden="true">
+              <div className="hero-telemetry-val">132,000 POINTS</div>
+              <div>SCROLL FOR 04 SECTIONS</div>
+            </div>
+            <p className="hint">Move cursor to cast light &middot; Scroll to explore</p>
           </div>
         </>
       )}

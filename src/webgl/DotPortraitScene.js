@@ -187,15 +187,15 @@ const BUST_FRAG = `
 
     float alpha = exp(-16.0 * r2) * vAlpha;
 
-    vec3 ink = mix(uInk, uCream, clamp(vShine * 0.6 + vWave * 0.45, 0.0, 1.0));
+    vec3 ink = mix(uInk, uCream, clamp(vShine * 0.65 + vWave * 0.55, 0.0, 1.0));
     if (vPart > 4.5) {
-      // Pure gleaming white highlights
-      ink = mix(ink, uBlue, 0.9);
+      // Crisp ice-white cyan highlights
+      ink = mix(ink, uBlue, 0.92);
     } else if (vPart > 3.5) {
-      // Dark smoked pixel lens charcoal tint
-      ink *= 0.45;
+      // Deep obsidian smoked lens tint
+      ink *= 0.38;
     }
-    ink = mix(ink, uBlue, clamp(vGlint * 0.75, 0.0, 1.0));
+    ink = mix(ink, uBlue, clamp(vGlint * 0.85, 0.0, 1.0));
 
     gl_FragColor = vec4(ink * vBrightness * alpha, 1.0);
   }
@@ -223,11 +223,12 @@ const LIGHT_FRAG = `
     float r = length(gl_PointCoord - 0.5) * 2.0;
     if (r > 1.0) discard;
 
-    float core = smoothstep(0.14, 0.08, r);
-    float glow = exp(-4.0 * r) * 0.45 + exp(-12.0 * r) * 0.7;
+    float core = smoothstep(0.15, 0.07, r);
+    float glow = exp(-3.8 * r) * 0.48 + exp(-11.0 * r) * 0.72;
+    vec3 auraTint = mix(vec3(0.32, 0.84, 1.0), vec3(1.0), core);
     float intensity = (core + glow) * vOn;
 
-    gl_FragColor = vec4(vec3(intensity), 1.0);
+    gl_FragColor = vec4(auraTint * intensity, 1.0);
   }
 `;
 
@@ -274,7 +275,7 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
   });
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
-  renderer.setClearColor(0x0e0f11, 1);
+  renderer.setClearColor(0x060910, 1);
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -313,9 +314,9 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
     uLight: { value: new THREE.Vector3(-1.4, 1.2, 1.6) },
     uRingCenter: { value: new THREE.Vector3(0, -0.15, 0) },
     uRingRadius: { value: 0.4 },
-    uInk: { value: new THREE.Color('#a9aeb5') },
-    uBlue: { value: new THREE.Color('#ffffff') },
-    uCream: { value: new THREE.Color('#f2f4f7') },
+    uInk: { value: new THREE.Color('#92b4d2') },
+    uBlue: { value: new THREE.Color('#e0faff') },
+    uCream: { value: new THREE.Color('#66e3ff') },
   };
 
   const bustPoints = new THREE.Points(
@@ -371,7 +372,7 @@ export function createDotPortraitScene(container, dotResult, { onReadyPhase, red
     uTime: { value: 0 },
     uSize: { value: 22 * dpr },
     uOn: { value: reducedMotion ? 1 : 0 },
-    uInk: { value: new THREE.Color('#c9d4b8') },
+    uInk: { value: new THREE.Color('#5ec8eb') },
   };
   const dustPoints = new THREE.Points(
     dustGeo,
