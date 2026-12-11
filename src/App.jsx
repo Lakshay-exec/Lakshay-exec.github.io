@@ -11,7 +11,7 @@ import {
   PROFILE,
 } from './data/portfolioData';
 
-const CACHE_KEY = 'lakshay_github_repos_v3';
+const CACHE_KEY = 'lakshay_github_repos_v4';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 function CardGlyph({ type, muted = false }) {
