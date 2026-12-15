@@ -114,16 +114,14 @@ function CardGlyph({ type, muted = false }) {
   if (type === 'examformfit') {
     return (
       <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <rect x="4" y="4" width="56" height="56" rx="14" fill="#1B48E8" />
-        <rect x="15" y="13" width="26" height="34" rx="4" fill="#FFFFFF" />
-        <rect x="20" y="18" width="11" height="13" rx="2" fill="#E5E7EB" />
-        <circle cx="25.5" cy="22.5" r="2.5" fill="#1B48E8" />
-        <path d="M21.5 29.5c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" fill="#1B48E8" />
-        <rect x="20" y="35" width="16" height="2.4" rx="1.2" fill="#CBD5E1" />
-        <rect x="20" y="40" width="12" height="2.4" rx="1.2" fill="#CBD5E1" />
-        <circle cx="44" cy="43" r="11" fill="#FFFFFF" />
-        <circle cx="44" cy="43" r="8.5" fill="#0E6E46" />
-        <path d="M40 43.2L42.8 46L48.2 40.2" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="13" y="10" width="30" height="40" rx="5" stroke="currentColor" strokeWidth="2.6" />
+        <rect x="19" y="16" width="12" height="14" rx="2" stroke="currentColor" strokeWidth="2" />
+        <circle cx="25" cy="21" r="2.3" fill="currentColor" />
+        <path d="M21 28c0-2 1.8-3.2 4-3.2s4 1.2 4 3.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <line x1="19" y1="36" x2="35" y2="36" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="19" y1="42" x2="30" y2="42" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="44" cy="44" r="10" fill="#0e0f11" stroke="currentColor" strokeWidth="2.6" />
+        <path d="M39.8 44.2L42.8 47.2L48.5 41.2" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
