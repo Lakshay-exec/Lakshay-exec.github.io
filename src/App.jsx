@@ -111,6 +111,22 @@ function CardGlyph({ type, muted = false }) {
       </svg>
     );
   }
+  if (type === 'examformfit') {
+    return (
+      <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#1B48E8" />
+        <rect x="15" y="13" width="26" height="34" rx="4" fill="#FFFFFF" />
+        <rect x="20" y="18" width="11" height="13" rx="2" fill="#E5E7EB" />
+        <circle cx="25.5" cy="22.5" r="2.5" fill="#1B48E8" />
+        <path d="M21.5 29.5c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" fill="#1B48E8" />
+        <rect x="20" y="35" width="16" height="2.4" rx="1.2" fill="#CBD5E1" />
+        <rect x="20" y="40" width="12" height="2.4" rx="1.2" fill="#CBD5E1" />
+        <circle cx="44" cy="43" r="11" fill="#FFFFFF" />
+        <circle cx="44" cy="43" r="8.5" fill="#0E6E46" />
+        <path d="M40 43.2L42.8 46L48.2 40.2" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
   if (type === 'matrix') {
     return (
       <svg className={cls} viewBox="0 0 64 64" fill="none" aria-hidden="true">

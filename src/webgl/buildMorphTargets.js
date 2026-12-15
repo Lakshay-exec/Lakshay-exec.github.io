@@ -413,6 +413,74 @@ export function buildSectionAmbientTarget(sectionIdx, totalDots = 132000) {
  * Hero 3D Logo target formed when clicking a completed project card.
  * Positioned in the upper/center stage so the project description rests cleanly below it.
  */
+function sampleExamFormFitLogo(count, rnd) {
+  const pts = [];
+  const docX = -0.10;
+  const docY = 0.04;
+  for (let i = 0; i < count; i++) {
+    const r = rnd();
+    let x = 0, y = 0, z = 0, part = 2;
+    if (r < 0.36) {
+      // Document card border (tall rounded rectangle)
+      const edge = rnd();
+      const w = 0.44, h = 0.58;
+      if (edge < 0.25) { x = docX - w + rnd() * 2 * w; y = docY + h; }
+      else if (edge < 0.50) { x = docX - w + rnd() * 2 * w; y = docY - h; }
+      else if (edge < 0.75) { x = docX - w; y = docY - h + rnd() * 2 * h; }
+      else { x = docX + w; y = docY - h + rnd() * 2 * h; }
+      z = (rnd() - 0.5) * 0.08;
+    } else if (r < 0.54) {
+      // Portrait silhouette (head + shoulders) inside upper-left of card
+      if (rnd() < 0.48) {
+        const a = rnd() * Math.PI * 2;
+        const rad = 0.085 * Math.sqrt(rnd());
+        x = docX - 0.14 + Math.cos(a) * rad;
+        y = docY + 0.28 + Math.sin(a) * rad;
+      } else {
+        const a = rnd() * Math.PI;
+        const rad = 0.13 * Math.sqrt(rnd());
+        x = docX - 0.14 + Math.cos(a) * rad;
+        y = docY + 0.08 + Math.sin(a) * rad * 0.75;
+      }
+      z = 0.03 + (rnd() - 0.5) * 0.06;
+      part = 5;
+    } else if (r < 0.66) {
+      // Two horizontal form lines
+      const lineIdx = rnd() < 0.5 ? 0 : 1;
+      const lineW = lineIdx === 0 ? 0.26 : 0.20;
+      x = docX - 0.24 + rnd() * lineW * 2;
+      y = docY - (lineIdx === 0 ? 0.14 : 0.28) + (rnd() - 0.5) * 0.035;
+      z = (rnd() - 0.5) * 0.06;
+    } else {
+      // Bottom-right circular checkmark badge
+      const bx = 0.34, by = -0.34;
+      if (rnd() < 0.55) {
+        const a = rnd() * Math.PI * 2;
+        const rad = 0.27 + (rnd() - 0.5) * 0.03;
+        x = bx + Math.cos(a) * rad;
+        y = by + Math.sin(a) * rad;
+        z = 0.05 + (rnd() - 0.5) * 0.06;
+      } else {
+        // Checkmark stroke
+        const t = rnd();
+        if (t < 0.38) {
+          const u = t / 0.38;
+          x = bx - 0.12 + u * 0.09;
+          y = by + 0.00 - u * 0.09;
+        } else {
+          const u = (t - 0.38) / 0.62;
+          x = bx - 0.03 + u * 0.16;
+          y = by - 0.09 + u * 0.19;
+        }
+        z = 0.09 + (rnd() - 0.5) * 0.05;
+        part = 5;
+      }
+    }
+    pts.push({ x, y, z, nx: 0, ny: 0, nz: 1, part });
+  }
+  return pts;
+}
+
 export function buildProjectMorphTarget(project, totalDots = 132000) {
   const rnd = seededRandom(`project-${project.slug || project.title}`);
   const logoCount = Math.floor(totalDots * 0.86);
@@ -426,6 +494,8 @@ export function buildProjectMorphTarget(project, totalDots = 132000) {
     logoPts = sampleThreadsAtSymbol(logoCount, rnd);
   } else if (lt === 'instagram') {
     logoPts = sampleInstagramLogo(logoCount, rnd);
+  } else if (lt === 'examformfit') {
+    logoPts = sampleExamFormFitLogo(logoCount, rnd);
   } else if (lt === 'matrix') {
     logoPts = sampleDisciplineMatrix(logoCount, rnd);
   } else {

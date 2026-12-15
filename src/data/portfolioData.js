@@ -163,7 +163,7 @@ export const BASE_SECTIONS = [
         fullDesc: 'Privacy-first browser utility for Indian & global exam portals (SSC, IBPS, NEET, JEE, PAN, US/Schengen Visa). Resizes photos/signatures to exact KB/DPI specs, compresses PDFs locally, and fixes portal upload errors without server uploads.',
         status: 'complete',
         statusText: 'Complete · Live',
-        logoType: 'matrix',
+        logoType: 'examformfit',
         language: 'TypeScript',
         html_url: 'https://github.com/Lakshay-exec/examformfit',
         homepage: 'https://examformfit.tech',
